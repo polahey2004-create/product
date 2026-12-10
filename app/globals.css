@@ -1,16 +1,16 @@
 @import "tailwindcss";
 @theme {
- --color-primary: #a5422b;
- --color-primary-hover: #86351f;
- --color-on-primary: #ffffff;
- --color-surface: #ffffff;
- --color-canvas: #f7f5f2;
- --color-muted: #eee9e2;
- --color-line: #d8d1c8;
- --color-ink: #25231f;
- --color-secondary: #625b52;
- --color-danger: #a52121;
- --color-success: #276445;
+  --color-primary: #bfff32;
+  --color-primary-hover: #91c51b;
+  --color-on-primary: #000000;
+  --color-surface: #2d2d2d;
+  --color-canvas: #191919;
+  --color-muted: #383838;
+  --color-line: #505050;
+  --color-ink: #ffffff;
+  --color-secondary: #b5b5b5;
+  --color-danger: #ff6b6b;
+  --color-success: #79d99c;
  --radius-control: 0.65rem;
  --radius-card: 1.1rem;
  --text-display: clamp(2rem, 5vw, 3.6rem);
