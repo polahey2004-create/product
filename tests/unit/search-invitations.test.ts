@@ -9,7 +9,11 @@ const invitations: Invitation[] = [
     category: "Настольные игры",
     description: "Играем вместе.",
     dateTime: "Суббота, 19 декабря · 18:00",
+    dateLabel: "СБ, 19 ДЕК",
     location: "Коворкинг",
+    authorHandle: "@maria",
+    participantCount: 1,
+    maxParticipants: 2,
   },
   {
     id: "walk",
@@ -17,7 +21,11 @@ const invitations: Invitation[] = [
     category: "Прогулки",
     description: "Гуляем вместе.",
     dateTime: "Воскресенье, 20 декабря · 12:00",
+    dateLabel: "ВС, 20 ДЕК",
     location: "Набережная",
+    authorHandle: "@maria",
+    participantCount: 0,
+    maxParticipants: 3,
   },
 ];
 

@@ -1,23 +1,114 @@
+import { Button } from "@/components/ui/button";
 import type { Invitation } from "@/lib/demo-invitations";
 
-export function EventCard({ invitation }: { invitation: Invitation }) {
+function ProfileIcon() {
   return (
-    <article className="flex min-w-0 flex-col rounded-card border border-line bg-gradient-to-br from-surface via-surface to-muted p-5 shadow-card sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="rounded-control border border-line bg-muted px-3 py-1 text-caption font-medium text-primary">
-          {invitation.category}
-        </span>
-        <span className="text-caption text-secondary">
-          {invitation.dateTime}
+    <svg
+      aria-hidden="true"
+      className="invitation-card__avatar"
+      viewBox="0 0 40 40"
+      fill="none"
+    >
+      <circle cx="20" cy="20" r="18" stroke="currentColor" />
+      <circle cx="20" cy="14" r="6" fill="currentColor" />
+      <path d="M8 32c1.7-5.3 6.3-8 12-8s10.3 2.7 12 8" fill="currentColor" />
+    </svg>
+  );
+}
+
+function ParticipantIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="invitation-card__detail-icon"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+    >
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c.2-4.1 3.3-7 8-7s7.8 2.9 8 7H4Z" />
+    </svg>
+  );
+}
+
+function LocationIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="invitation-card__detail-icon"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+    >
+      <path d="M12 2.5a7 7 0 0 0-7 7c0 5 7 12 7 12s7-7 7-12a7 7 0 0 0-7-7Zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z" />
+    </svg>
+  );
+}
+
+export function EventCard({
+  invitation,
+  joined,
+  onToggleParticipation,
+}: {
+  invitation: Invitation;
+  joined: boolean;
+  onToggleParticipation: (invitationId: string) => void;
+}) {
+  const participantCount = invitation.participantCount + Number(joined);
+
+  return (
+    <article
+      aria-labelledby={`invitation-title-${invitation.id}`}
+      className="invitation-card"
+      data-category={invitation.category}
+    >
+      <div className="invitation-card__header">
+        <div className="invitation-card__author">
+          <ProfileIcon />
+          <span>{invitation.authorHandle}</span>
+        </div>
+        <span className="invitation-card__date" aria-label={invitation.dateTime}>
+          {invitation.dateLabel}
         </span>
       </div>
-      <h3 className="type-heading mt-5 break-words text-event-title-mobile sm:text-title">
+
+      <h3
+        id={`invitation-title-${invitation.id}`}
+        className="type-heading invitation-card__title text-event-title-mobile sm:text-title"
+      >
         {invitation.title}
       </h3>
-      <p className="mt-3 text-body text-secondary">{invitation.description}</p>
-      <div className="mt-6 border-t border-line pt-4">
-        <p className="text-caption text-secondary">Место</p>
-        <p className="mt-1 break-words text-body">{invitation.location}</p>
+
+      <div className="invitation-card__footer">
+        <div className="invitation-card__details">
+          <div className="invitation-card__detail">
+            <ParticipantIcon />
+            <span
+              className="invitation-card__participants"
+              aria-live="polite"
+              aria-label={`Участники: ${participantCount} из ${invitation.maxParticipants}`}
+            >
+              {participantCount}/{invitation.maxParticipants}
+            </span>
+          </div>
+          <div className="invitation-card__detail">
+            <LocationIcon />
+            <span className="invitation-card__location">
+              {invitation.location}
+            </span>
+          </div>
+        </div>
+
+        <Button
+          type="button"
+          variant={joined ? "joined" : "default"}
+          size="compact"
+          className="invitation-action"
+          aria-pressed={joined}
+          aria-label={`${joined ? "Отменить участие" : "Присоединиться"}: ${invitation.title}`}
+          data-joined={joined}
+          onClick={() => onToggleParticipation(invitation.id)}
+        >
+          {joined ? "Не пойду" : "Пойду!"}
+        </Button>
       </div>
     </article>
   );

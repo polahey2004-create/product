@@ -55,6 +55,74 @@ test("показывает понятное сообщение, если при�
   await expect(page.getByRole("article")).toHaveCount(0);
 });
 
+test("участие можно подтвердить и отменить; состояние сохраняется при поиске", async ({
+  page,
+}) => {
+  const search = page.getByRole("searchbox", {
+    name: "Поиск по названию или категории",
+  });
+  const boardGames = page
+    .getByRole("article")
+    .filter({
+      has: page.getByRole("heading", { name: "Вечер настольных игр" }),
+    });
+
+  await expect(boardGames.getByText("1/2")).toBeVisible();
+  await boardGames
+    .getByRole("button", {
+      name: "Присоединиться: Вечер настольных игр",
+    })
+    .click();
+  await expect(boardGames.getByText("2/2")).toBeVisible();
+  await expect(
+    boardGames.getByRole("button", {
+      name: "Отменить участие: Вечер настольных игр",
+    }),
+  ).toHaveText("Не пойду");
+
+  await search.fill("кино");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await search.fill("настольные игры");
+  await expect(boardGames.getByText("2/2")).toBeVisible();
+  await page.getByRole("button", { name: "Очистить поиск" }).click();
+  await expect(page.getByRole("article")).toHaveCount(6);
+  await expect(boardGames.getByText("2/2")).toBeVisible();
+
+  await boardGames
+    .getByRole("button", {
+      name: "Отменить участие: Вечер настольных игр",
+    })
+    .click();
+  await expect(boardGames.getByText("1/2")).toBeVisible();
+  await expect(
+    boardGames.getByRole("button", {
+      name: "Присоединиться: Вечер настольных игр",
+    }),
+  ).toHaveText("Пойду!");
+});
+
+test("карточками можно управлять клавиатурой с видимым фокусом", async ({
+  page,
+}) => {
+  await page.keyboard.press("Tab");
+  const search = page.getByRole("searchbox", {
+    name: "Поиск по названию или категории",
+  });
+  await expect(search).toBeFocused();
+
+  await page.keyboard.press("Tab");
+  const join = page.getByRole("button", {
+    name: "Присоединиться: Вечер настольных игр",
+  });
+  await expect(join).toBeFocused();
+  await expect(join).toHaveCSS("outline-style", "solid");
+
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("article").first().getByText("2/2")).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("article").first().getByText("1/2")).toBeVisible();
+});
+
 test("главная страница не переполняет экран на трёх ширинах", async ({
   page,
 }) => {
