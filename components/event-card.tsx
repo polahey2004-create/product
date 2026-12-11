@@ -11,9 +11,9 @@ export function EventCard({ invitation }: { invitation: Invitation }) {
           {invitation.dateTime}
         </span>
       </div>
-     <h3 className="mt-5 break-words text-title font-semibold">
-        Мероприятие
-    </h3>
+      <h3 className="mt-5 break-words text-title font-semibold">
+        {invitation.title}
+      </h3>
       <p className="mt-3 text-body text-secondary">{invitation.description}</p>
       <div className="mt-6 border-t border-line pt-4">
         <p className="text-caption text-secondary">Место</p>
