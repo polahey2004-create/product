@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import type { Invitation } from "@/lib/demo-invitations";
+import { keepRussianShortWordsTogether } from "@/lib/russian-typography";
 
 function ProfileIcon() {
   return (
@@ -53,6 +54,7 @@ export function EventCard({
   onToggleParticipation: (invitationId: string) => void;
 }) {
   const participantCount = invitation.participantCount + Number(joined);
+  const displayTitle = keepRussianShortWordsTogether(invitation.title);
 
   return (
     <article
@@ -74,7 +76,7 @@ export function EventCard({
         id={`invitation-title-${invitation.id}`}
         className="type-heading invitation-card__title text-event-title-mobile sm:text-title"
       >
-        {invitation.title}
+        {displayTitle}
       </h3>
 
       <div className="invitation-card__footer">
@@ -92,7 +94,7 @@ export function EventCard({
           <div className="invitation-card__detail">
             <LocationIcon />
             <span className="invitation-card__location">
-              {invitation.location}
+              {keepRussianShortWordsTogether(invitation.location)}
             </span>
           </div>
         </div>
@@ -103,7 +105,7 @@ export function EventCard({
           size="compact"
           className="invitation-action"
           aria-pressed={joined}
-          aria-label={`${joined ? "Отменить участие" : "Присоединиться"}: ${invitation.title}`}
+          aria-label={`${joined ? "Отменить участие" : "Присоединиться"}: ${displayTitle}`}
           data-joined={joined}
           onClick={() => onToggleParticipation(invitation.id)}
         >

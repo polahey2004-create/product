@@ -37,6 +37,12 @@ test("ищет по названию и категории без учёта р�
   expect(searchInvitations(invitations, "прогулки")).toEqual([invitations[1]]);
 });
 
+test("поиск принимает обычные пробелы независимо от форматирования отображаемого текста", () => {
+  expect(searchInvitations(invitations, "по набережной")).toEqual([
+    invitations[1],
+  ]);
+});
+
 test("пустой запрос и запрос из пробелов возвращают все приглашения", () => {
   expect(searchInvitations(invitations, "")).toEqual(invitations);
   expect(searchInvitations(invitations, "   ")).toEqual(invitations);

@@ -124,6 +124,32 @@ test("кнопка сохраняет макетный размер на дес�
   }
 });
 
+test("ручные значения интерлиньяжа заголовков и дополнительного текста сохранены", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+
+  const ratios = await page.evaluate(() => {
+    function ratio(selector: string) {
+      const element = document.querySelector(selector)!;
+      const style = getComputedStyle(element);
+      return (
+        Number.parseFloat(style.lineHeight) / Number.parseFloat(style.fontSize)
+      );
+    }
+
+    return {
+      heading: ratio("h1"),
+      eventTitle: ratio(".invitation-card__title"),
+      details: ratio(".invitation-card__location"),
+    };
+  });
+
+  expect(ratios.heading).toBeCloseTo(1.1, 2);
+  expect(ratios.eventTitle).toBeCloseTo(0.9, 2);
+  expect(ratios.details).toBeCloseTo(1.15, 2);
+});
+
 test("текстовые зоны карточки контрастны на оригинальной металлической текстуре", async ({
   page,
 }) => {
@@ -291,7 +317,9 @@ test("главный заголовок переносится на узком �
   await expect(heading).toHaveClass(/text-display/);
 
   const viewports = [
+    [320, false],
     [375, false],
+    [425, false],
     [768, false],
     [1024, true],
     [1152, true],

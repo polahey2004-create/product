@@ -48,11 +48,32 @@ test("показывает понятное сообщение, если при�
   await expect(
     page.getByRole("heading", { name: "Ничего не найдено" }),
   ).toBeVisible();
-  await expect(page.getByText(/По запросу «запрос без совпадений»/)).toBeVisible();
+  await expect(page.locator("#invitation-results p")).toContainText(
+    "запрос без совпадений",
+  );
   await expect(
     page.getByRole("button", { name: "Очистить поиск" }),
   ).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(0);
+});
+
+test("поиск работает с обычными пробелами после форматирования карточки", async ({
+  page,
+}) => {
+  const search = page.getByRole("searchbox", {
+    name: "Поиск по названию или категории",
+  });
+
+  await search.fill("по набережной");
+
+  const result = page.locator('article[data-category="Прогулки"]');
+  await expect(result).toHaveCount(1);
+  await expect(result.locator(".invitation-card__title")).toContainText(
+    "Прогулка по набережной",
+  );
+  await expect(result.locator(".invitation-card__title")).toContainText(
+    "по\u00a0набережной",
+  );
 });
 
 test("участие можно подтвердить и отменить; состояние сохраняется при поиске", async ({

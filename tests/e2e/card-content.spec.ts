@@ -2,10 +2,10 @@ import { expect, test } from "@playwright/test";
 
 const longInvitation = {
   title:
-    "Приглашение на фестиваль современного искусства и музыки с открытой лекцией и мастер-классом",
+    "ПРОБЕЖКА И\u00a0В\u00a0ПАРКЕ И\u00a0НА\u00a0НАБЕРЕЖНОЙ ДЛЯ\u00a0НАЧИНАЮЩИХ С\u00a0КОМАНДОЙ ДРУЗЕЙ",
   author: "@организатор_открытого_фестиваля_и_мастер-классов",
   location:
-    "Санкт-Петербург, культурный центр на Невском проспекте, вход со двора, 2 этаж, зал 18",
+    "ВХОД В\u00a0ПАРК И\u00a0У\u00a0НАБЕРЕЖНОЙ С\u00a0ПЛОЩАДИ, САНКТ-ПЕТЕРБУРГ, 2 ЭТАЖ, ЗАЛ 18",
 };
 
 test("длинные данные карточки переносятся без обрезания и наложений на мобильном, планшете и десктопе", async ({
@@ -27,7 +27,7 @@ test("длинные данные карточки переносятся без
           })
         : undefined;
 
-    for (const width of [375, 768, 1440]) {
+    for (const width of [320, 375, 425, 768, 1440]) {
       await page.setViewportSize({ width, height: 1100 });
       await card.evaluate((element, values) => {
         element.querySelector(".invitation-card__title")!.textContent =
@@ -81,6 +81,17 @@ test("длинные данные карточки переносятся без
         const dateRect = rect(date);
         const footerRect = rect(footer);
         const actionRect = rect(action);
+        const titleLineHeight = Number.parseFloat(
+          getComputedStyle(title).lineHeight,
+        );
+        const titleRowTops = titleRects
+          .map(({ top }) => Math.round(top * 100) / 100)
+          .filter((top, index, rows) => rows.indexOf(top) === index)
+          .sort((first, second) => first - second);
+        const titleRowsOverlap = titleRowTops.some(
+          (top, index) =>
+            index > 0 && top - titleRowTops[index - 1] < titleLineHeight - 0.25,
+        );
 
         return {
           cardHeight: cardRect.height,
@@ -90,6 +101,7 @@ test("длинные данные карточки переносятся без
           titleFooterOverlap: titleRects.some((item) =>
             intersects(item, footerRect),
           ),
+          titleRowsOverlap,
           locationActionOverlap: locationRects.some((item) =>
             intersects(item, actionRect),
           ),
@@ -112,6 +124,7 @@ test("длинные данные карточки переносятся без
       expect(layout.titleFooterOverlap, `${context}: название и нижний ряд`).toBe(
         false,
       );
+      expect(layout.titleRowsOverlap, `${context}: строки названия`).toBe(false);
       expect(layout.locationActionOverlap, `${context}: место и кнопка`).toBe(
         false,
       );
@@ -119,7 +132,7 @@ test("длинные данные карточки переносятся без
         true,
       );
       expect(layout.buttonHeight, `${context}: кнопка`).toBe(
-        width === 375 ? 44 : 30,
+        width < 768 ? 44 : 30,
       );
       expect(layout.pageScrollWidth, `${context}: горизонтальная прокрутка`).toBe(
         layout.viewportWidth,

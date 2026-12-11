@@ -5,6 +5,7 @@ import { EventCard } from "@/components/event-card";
 import { Button } from "@/components/ui/button";
 import { searchInvitations } from "@/lib/search-invitations";
 import type { Invitation } from "@/lib/demo-invitations";
+import { keepRussianShortWordsTogether } from "@/lib/russian-typography";
 
 export function EventSearch({
   invitations,
@@ -87,7 +88,7 @@ export function EventSearch({
 
       <div className="mt-8">
         <h2 id="invitations-heading" className="type-heading text-title">
-          Подходящие приглашения
+          {keepRussianShortWordsTogether("Подходящие приглашения")}
         </h2>
         <p role="status" className="mt-2 text-caption text-secondary">
           Показано приглашений: {results.length}.
@@ -99,10 +100,13 @@ export function EventSearch({
           id="invitation-results"
           className="mt-5 rounded-card border border-extra-gray bg-surface p-5 sm:p-8"
         >
-          <h3 className="type-heading text-title">Ничего не найдено</h3>
+          <h3 className="type-heading text-title">
+            {keepRussianShortWordsTogether("Ничего не найдено")}
+          </h3>
           <p className="mt-3 text-body text-secondary">
-            По запросу «{query.trim()}» приглашений нет. Попробуйте другое
-            название или категорию либо очистите поиск кнопкой выше.
+            {keepRussianShortWordsTogether(
+              `По запросу «${query.trim()}» приглашений нет. Попробуйте другое название или категорию либо очистите поиск кнопкой выше.`,
+            )}
           </p>
         </div>
       ) : (

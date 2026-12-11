@@ -1,5 +1,6 @@
 import { EventSearch } from "@/components/event-search";
 import { demoInvitations } from "@/lib/demo-invitations";
+import { keepRussianShortWordsTogether } from "@/lib/russian-typography";
 
 export default function Home() {
   return (
@@ -12,10 +13,12 @@ export default function Home() {
           Демонстрационные данные
         </div>
         <h1 className="type-heading mt-5 text-display lg:whitespace-nowrap">
-          Найди компанию на мероприятие
+          {keepRussianShortWordsTogether("Найди компанию на мероприятие")}
         </h1>
         <p className="mt-4 max-w-home-copy text-body text-secondary">
-          Ищи приглашения по названию или интересующей тебя категории.
+          {keepRussianShortWordsTogether(
+            "Ищи приглашения по названию или интересующей тебя категории.",
+          )}
         </p>
       </header>
 
