@@ -143,32 +143,47 @@ test("главный заголовок переносится на узком �
   const heading = page.locator("h1");
   await expect(heading).toHaveClass(/text-display/);
 
-  for (const [width, shouldBeSingleLine] of [
+  const viewports = [
     [375, false],
     [768, false],
     [1024, true],
+    [1152, true],
+    [1280, true],
     [1440, true],
-  ] as const) {
-    await page.setViewportSize({ width, height: 900 });
+  ] as const;
 
-    const lineCount = await heading.evaluate((element) => {
-      const range = document.createRange();
-      range.selectNodeContents(element);
-      return range.getClientRects().length;
-    });
-
-    if (shouldBeSingleLine) {
-      expect(lineCount).toBe(1);
-    } else {
-      expect(lineCount).toBeGreaterThan(1);
+  for (const fontMode of ["configured", "fallback"] as const) {
+    if (fontMode === "fallback") {
+      await page.addStyleTag({
+        content:
+          '.type-heading { font-family: "__RoadRadioUnavailableForTest__", Arial, sans-serif !important; }',
+      });
     }
 
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () => document.documentElement.scrollWidth - window.innerWidth,
-        ),
-      )
-      .toBe(0);
+    for (const [width, shouldBeSingleLine] of viewports) {
+      await page.setViewportSize({ width, height: 900 });
+
+      const lineCount = await heading.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getClientRects().length;
+      });
+
+      if (shouldBeSingleLine) {
+        expect(lineCount, `${fontMode}, ${width}px`).toBe(1);
+      } else {
+        expect(lineCount, `${fontMode}, ${width}px`).toBeGreaterThan(1);
+      }
+
+      await expect
+        .poll(
+          () =>
+            page.evaluate(
+              () => document.documentElement.scrollWidth - window.innerWidth,
+            ),
+          { message: `Горизонтальное переполнение: ${fontMode}, ${width}px` },
+        )
+        .toBe(0);
+    }
   }
 });

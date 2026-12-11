@@ -31,6 +31,12 @@
  --shadow-card: 0 5px 25px rgb(37 35 31 / 0.05);
 }
 
+@media (min-width: 64rem) {
+  :root {
+    --text-display: clamp(3rem, 4.5vw, 3.4rem);
+  }
+}
+
 .type-heading {
   font-family: var(--font-heading);
   font-weight: 400;
