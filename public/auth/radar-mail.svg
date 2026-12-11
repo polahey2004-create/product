@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="192" viewBox="0 0 240 192" fill="none">
+  <title>Радар — подтверждение почты</title>
+  <defs>
+    <filter id="ambient" x="-60%" y="-90%" width="220%" height="280%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+    <filter id="halo" x="-50%" y="-70%" width="200%" height="240%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <radialGradient id="spark-glow">
+      <stop offset="0" stop-color="#F6FFD4" stop-opacity=".95"/>
+      <stop offset=".18" stop-color="#D9FF7B" stop-opacity=".85"/>
+      <stop offset=".48" stop-color="#BDFD35" stop-opacity=".27"/>
+      <stop offset="1" stop-color="#BDFD35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="spark" x1="185" y1="13" x2="185" y2="78" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#BDFD35" stop-opacity="0"/>
+      <stop offset=".49" stop-color="#F7FFE3"/>
+      <stop offset="1" stop-color="#BDFD35" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#BDFD35" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" filter="url(#ambient)" opacity=".55">
+    <rect x="36" y="46" width="152" height="96" rx="14"/>
+    <path d="M40 53 L101 109 Q112 118 123 109 L184 53"/>
+  </g>
+  <g stroke="#BDFD35" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" filter="url(#halo)" opacity=".48">
+    <rect x="36" y="46" width="152" height="96" rx="14"/>
+    <path d="M40 53 L101 109 Q112 118 123 109 L184 53"/>
+  </g>
+  <g id="envelope" stroke="#BDFD35" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="36" y="46" width="152" height="96" rx="14"/>
+    <path d="M40 53 L101 109 Q112 118 123 109 L184 53"/>
+  </g>
+  <g id="glint">
+    <circle cx="185" cy="47" r="34" fill="url(#spark-glow)"/>
+    <path d="M185 13 Q186.7 41 190 44 Q195 46 226 47 Q195 48 190 50 Q186.7 54 185 80 Q183.3 54 180 50 Q175 48 151 47 Q175 46 180 44 Q183.3 41 185 13Z" fill="url(#spark)" opacity=".93"/>
+    <path d="M176 38 L185 45 L195 37 L187 47 L194 56 L185 49 L177 56 L183 47Z" fill="#F0FFD0" opacity=".8"/>
+    <circle cx="185" cy="47" r="2.8" fill="#FFFFFF"/>
+  </g>
+</svg>

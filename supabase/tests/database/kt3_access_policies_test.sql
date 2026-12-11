@@ -215,10 +215,16 @@ SELECT throws_ok(
   $$SELECT public.join_invitation('10000000-0000-0000-0000-00000000a001'::uuid)$$,
   '42501'
 );
+SELECT throws_ok($$SELECT public.current_app_role()$$, '42501');
 
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000a002', true);
+SELECT is(
+  public.current_app_role(),
+  'user',
+  'RPC возвращает роль текущего пользователя без раскрытия чужой роли'
+);
 
 SELECT lives_ok(
   $$
@@ -333,6 +339,11 @@ SELECT is(
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000a003', true);
+SELECT is(
+  public.current_app_role(),
+  'moderator',
+  'RPC возвращает роль moderator текущему модератору'
+);
 SELECT is(
   (
     SELECT count(id)::integer

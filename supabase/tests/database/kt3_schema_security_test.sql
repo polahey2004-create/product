@@ -69,6 +69,39 @@ SELECT ok(
   'гость не может вызывать RPC записи'
 );
 SELECT ok(
+  has_function_privilege('authenticated', 'public.current_app_role()', 'EXECUTE'),
+  'вошедший пользователь может получить собственную роль через RPC'
+);
+SELECT ok(
+  NOT has_function_privilege('anon', 'public.current_app_role()', 'EXECUTE'),
+  'гость не может получить роль через RPC'
+);
+SELECT is(
+  (
+    SELECT pronargs::integer
+    FROM pg_proc
+    WHERE oid = 'public.current_app_role()'::regprocedure
+  ),
+  0,
+  'RPC роли не принимает ID пользователя'
+);
+SELECT ok(
+  (
+    SELECT prosecdef
+    FROM pg_proc
+    WHERE oid = 'public.current_app_role()'::regprocedure
+  ),
+  'RPC роли работает с правами владельца функции'
+);
+SELECT ok(
+  (
+    SELECT 'search_path=""' = ANY (proconfig)
+    FROM pg_proc
+    WHERE oid = 'public.current_app_role()'::regprocedure
+  ),
+  'RPC роли использует пустой search_path'
+);
+SELECT ok(
   NOT has_function_privilege('anon', 'private.is_moderator()', 'EXECUTE'),
   'вспомогательная проверка роли не доступна гостю'
 );

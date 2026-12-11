@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" width="240" height="200" fill="none">
+  <title>Радар — неоновый ключ</title>
+  <defs>
+    <filter id="key-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+    <filter id="star-glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="2.5"/>
+    </filter>
+  </defs>
+  <g id="glow" stroke="#BDFD35" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" filter="url(#key-glow)">
+    <circle cx="40" cy="38" r="20"/>
+    <path d="M54 52L91 89L99 81L89 71L96 64L87 55L80 62L67 49"/>
+    <circle cx="35" cy="33" r="4"/>
+  </g>
+  <g id="key" stroke="#BDFD35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="40" cy="38" r="20"/>
+    <path d="M54 52L91 89L99 81L89 71L96 64L87 55L80 62L67 49"/>
+    <circle cx="35" cy="33" r="4"/>
+  </g>
+  <g id="glint">
+    <path d="M90 10L92 23L105 25L92 27L90 40L88 27L75 25L88 23Z" fill="#BDFD35" filter="url(#star-glow)" opacity=".8"/>
+    <path d="M90 10L92 23L105 25L92 27L90 40L88 27L75 25L88 23Z" fill="#D9FF9C"/>
+    <circle cx="90" cy="25" r="1.6" fill="#FFFFFF"/>
+  </g>
+</svg>

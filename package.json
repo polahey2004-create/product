@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:auth:e2e": "node scripts/test-auth-local.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

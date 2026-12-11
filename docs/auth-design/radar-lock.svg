@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" width="240" height="200" fill="none">
+  <title>Радар — неоновый замок</title>
+  <defs>
+    <filter id="lock-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+    <filter id="star-glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="2.5"/>
+    </filter>
+  </defs>
+  <g id="glow" stroke="#BDFD35" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".55" filter="url(#lock-glow)">
+    <rect x="28" y="42" width="64" height="46" rx="9"/>
+    <path d="M41 42V29A19 19 0 0 1 79 29V42"/>
+    <circle cx="60" cy="61" r="4"/>
+    <path d="M60 65V73"/>
+  </g>
+  <g id="lock" stroke="#BDFD35" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="28" y="42" width="64" height="46" rx="9"/>
+    <path d="M41 42V29A19 19 0 0 1 79 29V42"/>
+    <circle cx="60" cy="61" r="4"/>
+    <path d="M60 65V73"/>
+  </g>
+  <g id="glint">
+    <path d="M95 8L97 20L109 22L97 24L95 36L93 24L81 22L93 20Z" fill="#BDFD35" filter="url(#star-glow)" opacity=".8"/>
+    <path d="M95 8L97 20L109 22L97 24L95 36L93 24L81 22L93 20Z" fill="#D9FF9C"/>
+    <circle cx="95" cy="22" r="1.6" fill="#FFFFFF"/>
+  </g>
+</svg>
