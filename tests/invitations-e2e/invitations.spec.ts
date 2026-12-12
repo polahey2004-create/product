@@ -143,10 +143,21 @@ test("пользователь создаёт, открывает, изменя�
   expect(draftStatus.data?.status).toBe("published");
 });
 
-test("участие через UI обновляет счётчик, переживает поиск и отменяется", async ({ page }) => {
+test("участие проходит ключевой сценарий и сохраняется после перезагрузки", async ({ page }) => {
   const { supabase: ownerClient } = await signInApi(owner);
   const title = uniqueTitle("Участие локальный тест");
-  const invitationId = await createPublished(ownerClient, title, 1);
+  await signIn(page, owner);
+  await page.goto("/invitations/new");
+  await page.getByLabel("Название мероприятия *").fill(title);
+  await page.getByLabel("Категория *").fill("Локальная тестовая категория");
+  await page.getByLabel("Дата и время *").fill(futureDateTimeLocal());
+  await page.getByLabel("Место встречи *").fill("Вымышленная тестовая точка");
+  await page.getByLabel("Сколько человек ищете? *").fill("2");
+  await page.getByLabel("Описание").fill("Вымышленное описание для проверки участия.");
+  await page.getByRole("button", { name: "Опубликовать" }).click();
+  await expect(page).toHaveURL(/\/invitations\/[0-9a-f-]+\?saved=1/);
+  const invitationId = page.url().match(/\/invitations\/([0-9a-f-]+)\?/)?.[1];
+  expect(invitationId).toBeTruthy();
 
   await signIn(page, attendee);
   await page.goto("/");
@@ -156,11 +167,11 @@ test("участие через UI обновляет счётчик, переж
   await search.fill("");
 
   await search.fill(title);
-  const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
+  let card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
   await expect(card).toBeVisible();
-  await expect(card.getByText("0/1")).toBeVisible();
+  await expect(card.getByText("0/2")).toBeVisible();
   await card.getByRole("button", { name: `Присоединиться: ${title}` }).click();
-  await expect(card.getByText("1/1")).toBeVisible();
+  await expect(card.getByText("1/2")).toBeVisible();
   const cardCancel = card.getByRole("button", { name: `Отменить участие: ${title}` });
   await expect(cardCancel).toHaveText("Не пойду");
   await expect(cardCancel).toBeEnabled();
@@ -168,20 +179,47 @@ test("участие через UI обновляет счётчик, переж
   await search.fill("нет совпадений для локального теста");
   await expect(page.getByRole("heading", { name: "Ничего не найдено" })).toBeVisible();
   await search.fill(title);
-  await expect(card.getByText("1/1")).toBeVisible();
+  await expect(card.getByText("1/2")).toBeVisible();
   await page.getByRole("button", { name: "Очистить поиск" }).click();
-  await expect(page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) }).getByText("1/1")).toBeVisible();
+  await expect(page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) }).getByText("1/2")).toBeVisible();
 
+  await page.reload();
+  const reloadedSearch = page.getByRole("searchbox", { name: "Поиск по названию или категории" });
+  await reloadedSearch.fill(title);
+  card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
+  await expect(card.getByText("1/2")).toBeVisible();
+  await expect(card.getByRole("button", { name: `Отменить участие: ${title}` })).toBeEnabled();
+
+  await page.goto("/account");
+  await page.getByRole("tab", { name: "Участвую" }).click();
+  let participationRow = page.locator(".radar-account-row").filter({ hasText: title });
+  await expect(participationRow.getByText("Участие подтверждено")).toBeVisible();
+  await page.reload();
+  await page.getByRole("tab", { name: "Участвую" }).click();
+  participationRow = page.locator(".radar-account-row").filter({ hasText: title });
+  await expect(participationRow.getByText("Участие подтверждено")).toBeVisible();
+
+  await page.goto("/");
+  const forumSearch = page.getByRole("searchbox", { name: "Поиск по названию или категории" });
+  await forumSearch.fill(title);
+  card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
   await card.getByRole("button", { name: `Отменить участие: ${title}` }).click();
-  await expect(card.getByText("0/1")).toBeVisible();
+  await expect(card.getByText("0/2")).toBeVisible();
+  await page.goto("/account");
+  await page.getByRole("tab", { name: "Участвую" }).click();
+  await expect(page.getByText("Пока нет участий")).toBeVisible();
+  await page.reload();
+  await page.getByRole("tab", { name: "Участвую" }).click();
+  await expect(page.getByText("Пока нет участий")).toBeVisible();
+
   await page.goto(`/invitations/${invitationId}`);
-  await expect(page.getByText("0 из 1")).toBeVisible();
+  await expect(page.getByText("0 из 2")).toBeVisible();
   await page.getByRole("button", { name: "Пойду!" }).click();
-  await expect(page.getByText("1 из 1")).toBeVisible();
+  await expect(page.getByText("1 из 2")).toBeVisible();
   const detailCancel = page.getByRole("button", { name: "Не пойду" });
   await expect(detailCancel).toBeEnabled();
   await detailCancel.click();
-  await expect(page.getByText("0 из 1")).toBeVisible();
+  await expect(page.getByText("0 из 2")).toBeVisible();
   await page.goto("/account");
   await page.getByRole("tab", { name: "Участвую" }).click();
   await expect(page.getByText("Пока нет участий")).toBeVisible();
@@ -189,6 +227,54 @@ test("участие через UI обновляет счётчик, переж
   const { data: feed, error } = await ownerClient.rpc("get_invitation_feed");
   if (error) throw new Error("Не удалось проверить локальный счётчик после отмены.");
   expect((feed as Array<{ invitation_id: string; participant_count: number }>).find((row) => row.invitation_id === invitationId)?.participant_count).toBe(0);
+});
+
+test("автор своей карточки не получает действие участия", async ({ page }) => {
+  const { supabase: ownerClient } = await signInApi(owner);
+  const title = uniqueTitle("Своё приглашение локальный тест");
+  const invitationId = await createPublished(ownerClient, title, 2);
+
+  const ownerJoin = await ownerClient.rpc("join_invitation", { p_invitation_id: invitationId });
+  expect(ownerJoin.error?.code).toBe("23514");
+  expect(ownerJoin.error?.message).toContain("Автор приглашения не может записаться на своё мероприятие");
+
+  await signIn(page, owner);
+  await page.goto("/");
+  await page.getByRole("searchbox", { name: "Поиск по названию или категории" }).fill(title);
+  const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("button", { name: /^Присоединиться:/ })).toHaveCount(0);
+});
+
+test("после заполнения мест запись отклоняется БД, кнопка показывает «Мест нет»", async ({ page }) => {
+  const { supabase: ownerClient } = await signInApi(owner);
+  const { supabase: moderatorClient } = await signInApi(moderator);
+  const title = uniqueTitle("Полное приглашение локальный тест");
+  const invitationId = await createPublished(ownerClient, title, 1);
+
+  await signIn(page, attendee);
+  await page.goto("/");
+  await page.getByRole("searchbox", { name: "Поиск по названию или категории" }).fill(title);
+  const attendeeCard = page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
+  await expect(attendeeCard.getByText("0/1")).toBeVisible();
+  await attendeeCard.getByRole("button", { name: `Присоединиться: ${title}` }).click();
+  await expect(attendeeCard.getByText("1/1")).toBeVisible();
+
+  await signIn(page, moderator);
+  await page.goto("/");
+  await page.getByRole("searchbox", { name: "Поиск по названию или категории" }).fill(title);
+  const fullCard = page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
+  await expect(fullCard.getByText("1/1")).toBeVisible();
+  const noSeats = fullCard.getByRole("button", { name: `Присоединиться: ${title}` });
+  await expect(noSeats).toHaveText("Мест нет");
+  await expect(noSeats).toBeDisabled();
+
+  const rejectedJoin = await moderatorClient.rpc("join_invitation", { p_invitation_id: invitationId });
+  expect(rejectedJoin.error?.code).toBe("23514");
+  expect(rejectedJoin.error?.message).toContain("Свободных мест больше нет");
+  const { data: feed, error } = await ownerClient.rpc("get_invitation_feed");
+  if (error) throw new Error("Не удалось проверить вместимость локального приглашения.");
+  expect((feed as Array<{ invitation_id: string; participant_count: number }>).find((row) => row.invitation_id === invitationId)?.participant_count).toBe(1);
 });
 
 test("клиент показывает понятную серверную ошибку, а локальная БД отклоняет некорректные данные", async ({ page }) => {

@@ -51,6 +51,20 @@ test("карточка не прибавляет участие текущего
   expect(html).toContain("1/2");
 });
 
+test("карточка собственного приглашения не предлагает записаться автору", () => {
+  const ownInvitation: Invitation = { ...invitation, isMine: true };
+  const html = renderToStaticMarkup(
+    createElement(EventCard, {
+      invitation: ownInvitation,
+      joined: false,
+      onToggleParticipation: () => undefined,
+    }),
+  );
+
+  expect(html).not.toContain("Пойду!");
+  expect(html).not.toContain('aria-label="Присоединиться:');
+});
+
 test("карточка форматирует название и местоположение только при отображении", () => {
   const longInvitation: Invitation = {
     ...invitation,
