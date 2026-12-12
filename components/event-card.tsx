@@ -112,20 +112,22 @@ export function EventCard({
           </div>
         </div>
 
-        <Button
-          type="button"
-          variant={joined ? "joined" : "default"}
-          size="compact"
-          className="invitation-action"
-          aria-pressed={joined}
-          aria-label={demo ? `Демо-просмотр: ${displayTitle}` : `${joined ? "Отменить участие" : "Присоединиться"}: ${displayTitle}`}
-          data-joined={joined}
-          loading={busy}
-          disabled={demo || (isFull && !joined)}
-          onClick={() => onToggleParticipation(invitation.id)}
-        >
-          {demo ? "Демо" : joined ? "Не пойду" : isFull ? "Мест нет" : "Пойду!"}
-        </Button>
+        {!invitation.isMine ? (
+          <Button
+            type="button"
+            variant={joined ? "joined" : "default"}
+            size="compact"
+            className="invitation-action"
+            aria-pressed={joined}
+            aria-label={demo ? `Демо-просмотр: ${displayTitle}` : `${joined ? "Отменить участие" : "Присоединиться"}: ${displayTitle}`}
+            data-joined={joined}
+            loading={busy}
+            disabled={demo || (isFull && !joined)}
+            onClick={() => onToggleParticipation(invitation.id)}
+          >
+            {demo ? "Демо" : joined ? "Не пойду" : isFull ? "Мест нет" : "Пойду!"}
+          </Button>
+        ) : null}
       </div>
       {onDelete ? (
         <Button
