@@ -63,10 +63,17 @@
 
   --container-home: 72.5rem;
   --container-home-copy: 42rem;
+  --container-event: 48rem;
+  --container-form: 45rem;
 
   --shadow-card: 0 0.25rem 1rem rgb(0 0 0 / 20%);
   --shadow-button: 0 0.125rem 0.375rem rgb(0 0 0 / 18%);
   --opacity-disabled: 55%;
+  --size-form-control: 2.875rem;
+  --size-form-textarea: 10rem;
+  --spacing-app-top: 2rem;
+  --spacing-app-section: 1.5rem;
+  --spacing-form-stack: 1rem;
 
   --color-auth-scrim: rgb(25 23 23 / 18%);
   --color-auth-panel: rgb(25 23 23 / 34%);
@@ -248,6 +255,12 @@
   color: var(--color-black);
   font-size: var(--text-event-title-mobile);
   line-height: var(--leading-card-title);
+}
+
+.invitation-card__title-link:focus-visible {
+  border-radius: var(--radius-control);
+  outline: var(--size-auth-focus-ring) solid var(--color-primary);
+  outline-offset: var(--size-auth-focus-offset);
 }
 
 .invitation-card__footer {
@@ -760,5 +773,457 @@ label {
   h1.text-display,
   .type-heading.text-title {
     line-height: var(--leading-heading-mobile);
+  }
+}
+
+.radar-page {
+  min-height: 100svh;
+  width: 100%;
+  padding: var(--spacing-app-top) var(--spacing-page) var(--spacing-home-section);
+}
+
+.radar-page__inner {
+  width: 100%;
+  max-width: var(--container-home);
+  margin-inline: auto;
+}
+
+.radar-page__inner--detail {
+  max-width: var(--container-event);
+}
+
+.radar-home-actions,
+.radar-context-links,
+.radar-detail__actions,
+.radar-form__actions,
+.radar-account-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-form-stack);
+}
+
+.radar-home-actions {
+  margin-top: var(--spacing-app-section);
+}
+
+.radar-context-links {
+  margin-bottom: var(--spacing-app-section);
+}
+
+.radar-text-link {
+  color: var(--color-primary);
+  font-size: var(--text-body);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: from-font;
+  text-underline-offset: var(--spacing-card-gap);
+}
+
+.radar-text-link:focus-visible,
+.radar-account-tabs button:focus-visible,
+.radar-account-range button:focus-visible {
+  border-radius: var(--radius-control);
+  outline: var(--size-auth-focus-ring) solid var(--color-primary);
+  outline-offset: var(--size-auth-focus-offset);
+}
+
+.radar-demo-note {
+  margin: 0 0 var(--spacing-app-section);
+  border: 1px solid var(--color-extra-gray);
+  border-radius: var(--radius-control);
+  background: var(--color-menu-overlay);
+  padding: var(--spacing-card-padding);
+  color: var(--color-secondary);
+  font-size: var(--text-caption);
+  line-height: var(--leading-auth-message);
+}
+
+.radar-status {
+  margin-top: var(--spacing-app-section);
+  border: 1px solid var(--color-extra-gray);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+  padding: var(--spacing-app-section);
+  box-shadow: var(--shadow-card);
+}
+
+.radar-status--error {
+  border-color: var(--color-accent-pink);
+}
+
+.radar-status--success {
+  border-color: var(--color-primary);
+}
+
+.radar-status__copy {
+  margin-top: var(--spacing-card-gap);
+  color: var(--color-secondary);
+  font-size: var(--text-body);
+  line-height: var(--leading-auth-body);
+}
+
+.radar-status__action {
+  margin-top: var(--spacing-app-section);
+}
+
+.radar-inline-message {
+  margin-top: var(--spacing-form-stack);
+  border: 1px solid var(--color-extra-gray);
+  border-radius: var(--radius-control);
+  padding: var(--spacing-card-padding);
+  font-size: var(--text-body);
+  line-height: var(--leading-auth-message);
+}
+
+.radar-inline-message--error {
+  border-color: var(--color-accent-pink);
+  background: color-mix(in srgb, var(--color-accent-pink) 12%, transparent);
+  color: var(--color-white);
+}
+
+.radar-inline-message--success {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-white);
+}
+
+.radar-detail {
+  overflow: hidden;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+  background-image: var(--texture-invitation-card);
+  background-size: 100% 100%;
+  padding: var(--spacing-app-section);
+  color: var(--color-black);
+  box-shadow: var(--shadow-card);
+}
+
+.radar-detail__header {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--spacing-card-gap) var(--spacing-form-stack);
+}
+
+.radar-detail__category,
+.radar-detail__author {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-black);
+  font-size: var(--text-body);
+}
+
+.radar-detail__date {
+  color: var(--color-white);
+  font-size: var(--text-event-date);
+  text-align: right;
+}
+
+.radar-detail__title {
+  grid-column: 1 / -1;
+  margin-top: var(--spacing-form-stack);
+  overflow-wrap: anywhere;
+  color: var(--color-black);
+  line-height: var(--leading-heading-mobile);
+}
+
+.radar-detail__author {
+  grid-column: 1 / -1;
+  margin-top: var(--spacing-card-gap);
+}
+
+.radar-detail__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--spacing-form-stack);
+  margin-top: var(--spacing-app-section);
+  border-top: 1px solid var(--color-extra-gray);
+  border-bottom: 1px solid var(--color-extra-gray);
+  padding-block: var(--spacing-app-section);
+  color: var(--color-black);
+  font-size: var(--text-body);
+}
+
+.radar-detail__facts p {
+  display: grid;
+  min-width: 0;
+  gap: var(--spacing-card-gap);
+}
+
+.radar-detail__facts strong {
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+
+.radar-detail__facts span {
+  overflow-wrap: anywhere;
+  line-height: var(--leading-card-meta);
+}
+
+.radar-detail__description {
+  margin-top: var(--spacing-app-section);
+  color: var(--color-black);
+}
+
+.radar-detail__description p {
+  margin-top: var(--spacing-form-stack);
+  font-size: var(--text-body);
+  line-height: var(--leading-auth-body);
+  overflow-wrap: anywhere;
+}
+
+.radar-detail__actions {
+  margin-top: var(--spacing-app-section);
+}
+
+.radar-form-panel {
+  max-width: var(--container-form);
+  margin-inline: auto;
+  border: 1px solid var(--color-extra-gray);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  padding: var(--spacing-app-section);
+  box-shadow: var(--shadow-card);
+}
+
+.radar-form-panel__intro,
+.radar-form-panel__hint {
+  margin-top: var(--spacing-form-stack);
+  color: var(--color-secondary);
+  font-size: var(--text-body);
+  line-height: var(--leading-auth-body);
+}
+
+.radar-form {
+  display: grid;
+  gap: var(--spacing-form-stack);
+  margin-top: var(--spacing-app-section);
+}
+
+.radar-form__field {
+  display: grid;
+  min-width: 0;
+  gap: var(--spacing-card-gap);
+}
+
+.radar-form__field label {
+  color: var(--color-white);
+  font-size: var(--text-body);
+  font-weight: 700;
+}
+
+.radar-form__field input,
+.radar-form__field textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-extra-gray);
+  border-radius: var(--radius-control);
+  background: var(--color-neutral-button);
+  padding-inline: var(--spacing-card-padding);
+  color: var(--color-white);
+  font-size: var(--text-body);
+  line-height: var(--leading-auth-body);
+}
+
+.radar-form__field input {
+  min-height: var(--size-form-control);
+}
+
+.radar-form__field textarea {
+  min-height: var(--size-form-textarea);
+  padding-block: var(--spacing-card-padding);
+  resize: vertical;
+}
+
+.radar-form__field input:focus-visible,
+.radar-form__field textarea:focus-visible {
+  border-color: var(--color-primary);
+  outline: var(--size-auth-focus-ring) solid var(--color-primary);
+  outline-offset: var(--size-auth-focus-offset);
+}
+
+.radar-form__field input[aria-invalid="true"],
+.radar-form__field textarea[aria-invalid="true"] {
+  border-color: var(--color-accent-pink);
+}
+
+.radar-form__error {
+  color: var(--color-accent-pink);
+  font-size: var(--text-caption);
+  line-height: var(--leading-auth-message);
+}
+
+.radar-form__actions {
+  margin-top: var(--spacing-card-gap);
+}
+
+.radar-profile-summary {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--spacing-app-section);
+  border: 1px solid var(--color-extra-gray);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  padding: var(--spacing-app-section);
+}
+
+.radar-profile-summary__avatar {
+  display: grid;
+  width: var(--size-avatar);
+  height: var(--size-avatar);
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--color-extra-gray);
+  border-radius: var(--radius-pill);
+  background: var(--color-menu-overlay);
+  color: var(--color-white);
+  font-size: var(--text-username);
+  font-weight: 700;
+}
+
+.radar-profile-summary__identity {
+  flex: 1;
+  min-width: 0;
+}
+
+.radar-profile-summary__name,
+.radar-profile-summary__email,
+.radar-profile-summary__role {
+  margin-top: var(--spacing-card-gap);
+  overflow-wrap: anywhere;
+  color: var(--color-secondary);
+  font-size: var(--text-body);
+}
+
+.radar-account-tabs,
+.radar-account-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-card-gap);
+  margin-top: var(--spacing-app-section);
+  border-bottom: 1px solid var(--color-extra-gray);
+}
+
+.radar-account-tabs button,
+.radar-account-range button {
+  min-height: var(--size-form-control);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding-inline: var(--spacing-card-padding);
+  color: var(--color-secondary);
+  font-size: var(--text-body);
+  cursor: pointer;
+}
+
+.radar-account-tabs button[aria-selected="true"],
+.radar-account-range button[aria-pressed="true"] {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-white);
+  font-weight: 700;
+}
+
+.radar-account-range {
+  margin-top: var(--spacing-form-stack);
+  border: 0;
+}
+
+.radar-account-range button {
+  min-height: auto;
+  border-bottom: 0;
+  border-radius: var(--radius-pill);
+}
+
+.radar-account-list {
+  display: grid;
+  gap: var(--spacing-form-stack);
+  margin-top: var(--spacing-form-stack);
+}
+
+.radar-account-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-form-stack);
+  border: 1px solid var(--color-extra-gray);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  padding: var(--spacing-app-section);
+}
+
+.radar-account-row__body {
+  min-width: 0;
+}
+
+.radar-account-row__status,
+.radar-account-row__meta {
+  color: var(--color-secondary);
+  font-size: var(--text-caption);
+  line-height: var(--leading-card-meta);
+}
+
+.radar-account-row__title {
+  margin-top: var(--spacing-card-gap);
+  color: var(--color-white);
+  font-size: var(--text-title);
+  line-height: var(--leading-card-title);
+  overflow-wrap: anywhere;
+}
+
+.radar-account-row__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.radar-account-row__meta {
+  margin-top: var(--spacing-card-gap);
+  overflow-wrap: anywhere;
+}
+
+.radar-account-row__actions {
+  flex: none;
+}
+
+.radar-account-footer {
+  margin-top: var(--spacing-app-section);
+}
+
+@media (max-width: 39.999rem) {
+  .radar-profile-summary,
+  .radar-account-row {
+    align-items: flex-start;
+  }
+
+  .radar-account-row {
+    flex-direction: column;
+  }
+
+  .radar-account-row__actions {
+    width: 100%;
+  }
+
+  .radar-account-row__actions > * {
+    flex: 1;
+  }
+
+  .radar-detail {
+    padding: var(--spacing-card-padding);
+  }
+}
+
+@media (min-width: 48rem) {
+  .radar-page {
+    padding-inline: var(--spacing-page-wide);
+  }
+}
+
+@media (min-width: 64rem) {
+  .radar-page {
+    padding-inline: var(--spacing-page);
   }
 }

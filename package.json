@@ -13,7 +13,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:auth:e2e": "node scripts/test-auth-local.mjs"
+    "test:auth:e2e": "node scripts/test-auth-local.mjs",
+    "test:kt2:e2e": "node scripts/test-invitations-local.mjs visual",
+    "test:invitations:e2e": "node scripts/test-invitations-local.mjs integration",
+    "capture:kt2:screens": "node scripts/test-invitations-local.mjs screenshots",
+    "build:local": "node scripts/test-invitations-local.mjs build"
   },
   "dependencies": {
     "next": "16.4.6",

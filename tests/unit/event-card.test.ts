@@ -12,7 +12,11 @@ const invitation: Invitation = {
   dateTime: "Суббота, 19 декабря · 18:00",
   dateLabel: "СБ, 19 ДЕК",
   location: "Коворкинг «Секция»",
-  authorHandle: "@maria",
+  authorHandle: "@radar_test",
+  authorUsername: "radar_test",
+  authorAvatarUrl: null,
+  eventAt: "2027-12-19T15:00:00.000Z",
+  status: "published",
   participantCount: 1,
   maxParticipants: 2,
 };
@@ -30,9 +34,21 @@ test("карточка отображает название, категорию
   expect(html).toContain('data-category="Настольные игры"');
   expect(html).toContain("Суббота, 19 декабря");
   expect(html).toContain("Коворкинг «Секция»");
-  expect(html).toContain("@maria");
+  expect(html).toContain("@radar_test");
   expect(html).toContain("1/2");
   expect(html).toContain("Пойду!");
+});
+
+test("карточка не прибавляет участие текущего пользователя к серверному счётчику повторно", () => {
+  const html = renderToStaticMarkup(
+    createElement(EventCard, {
+      invitation,
+      joined: true,
+      onToggleParticipation: () => undefined,
+    }),
+  );
+
+  expect(html).toContain("1/2");
 });
 
 test("карточка форматирует название и местоположение только при отображении", () => {

@@ -1,0 +1,296 @@
+import { expect, test, type Page } from "@playwright/test";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+type TestAccount = { email: string; password: string };
+
+const apiUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const owner: TestAccount = {
+  email: process.env.RADAR_INVITATIONS_OWNER_EMAIL ?? "",
+  password: process.env.RADAR_INVITATIONS_OWNER_PASSWORD ?? "",
+};
+const attendee: TestAccount = {
+  email: process.env.RADAR_INVITATIONS_ATTENDEE_EMAIL ?? "",
+  password: process.env.RADAR_INVITATIONS_ATTENDEE_PASSWORD ?? "",
+};
+const moderator: TestAccount = {
+  email: process.env.RADAR_INVITATIONS_MODERATOR_EMAIL ?? "",
+  password: process.env.RADAR_INVITATIONS_MODERATOR_PASSWORD ?? "",
+};
+
+function assertLocalEnvironment() {
+  if (process.env.RADAR_INVITATIONS_LOCAL_ONLY !== "1" || !apiUrl || !publishableKey || !owner.email || !owner.password || !attendee.email || !attendee.password || !moderator.email || !moderator.password) {
+    throw new Error("Проверки приглашений запускаются только локальным изолированным тестовым скриптом.");
+  }
+  const parsed = new URL(apiUrl);
+  if (!["localhost", "127.0.0.1"].includes(parsed.hostname) || parsed.port !== "55321") {
+    throw new Error("Тест приглашений отклонил API, который не является локальным radar-kt3-fulltest на порту 55321.");
+  }
+}
+
+function client(): SupabaseClient {
+  assertLocalEnvironment();
+  return createClient(apiUrl!, publishableKey!, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  });
+}
+
+async function signIn(page: Page, account: TestAccount) {
+  await page.goto("/login");
+  await page.getByLabel("Электронная почта").fill(account.email);
+  await page.getByLabel("Пароль", { exact: true }).fill(account.password);
+  await page.getByRole("button", { name: "Войти" }).click();
+  await expect(page).toHaveURL(/\/account/);
+  await expect(page.getByRole("heading", { name: "Мой профиль" })).toBeVisible();
+}
+
+async function signInApi(account: TestAccount) {
+  const supabase = client();
+  const { data, error } = await supabase.auth.signInWithPassword(account);
+  if (error || !data.user) throw new Error("Не удалось войти тестовой учётной записью в локальный Auth.");
+  return { supabase, user: data.user };
+}
+
+function uniqueTitle(prefix = "Тестовая встреча") {
+  return `${prefix} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function futureDateTimeLocal() {
+  const future = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  return new Date(future.getTime() - future.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+async function createPublished(supabase: SupabaseClient, title: string, capacity = 2) {
+  const { data, error } = await supabase
+    .from("invitations")
+    .insert({
+      title,
+      description: "Вымышленное описание для локальной проверки.",
+      category: "Локальная тестовая категория",
+      event_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      location: "Вымышленная тестовая точка",
+      max_participants: capacity,
+      status: "published",
+    })
+    .select("id")
+    .single();
+  if (error || !data) throw new Error("Не удалось создать фикстуру в локальной базе.");
+  return data.id as string;
+}
+
+test.beforeAll(async () => {
+  assertLocalEnvironment();
+  const [auth, rest] = await Promise.all([
+    fetch(new URL("/auth/v1/health", apiUrl!), { signal: AbortSignal.timeout(5_000) }),
+    fetch(new URL("/rest/v1/", apiUrl!), { headers: { apikey: publishableKey! }, signal: AbortSignal.timeout(5_000) }),
+  ]);
+  if (!auth.ok || !rest.ok) throw new Error("Локальные Auth или PostgREST недоступны.");
+});
+
+test("пользователь создаёт, открывает, изменяет и удаляет своё приглашение через интерфейс", async ({ page }) => {
+  const { supabase: ownerClient } = await signInApi(owner);
+  await signIn(page, owner);
+  await page.goto("/invitations/new");
+
+  const originalTitle = uniqueTitle();
+  await page.getByLabel("Название мероприятия *").fill(originalTitle);
+  await page.getByLabel("Категория *").fill("Тестовая категория");
+  await page.getByLabel("Дата и время *").fill(futureDateTimeLocal());
+  await page.getByLabel("Место встречи *").fill("Вымышленная точка тестирования");
+  await page.getByLabel("Сколько человек ищете? *").fill("2");
+  await page.getByLabel("Описание").fill("Описание создано тестом локального стека.");
+  await page.getByRole("button", { name: "Опубликовать" }).click();
+  await expect(page).toHaveURL(/\/invitations\/[0-9a-f-]+\?saved=1/);
+  await expect(page.getByRole("heading", { name: originalTitle })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Приглашение сохранено");
+
+  await page.getByRole("link", { name: "Редактировать" }).click();
+  const updatedTitle = `${originalTitle} обновлено`;
+  await page.getByLabel("Название мероприятия *").fill(updatedTitle);
+  await page.getByRole("button", { name: "Сохранить" }).click();
+  await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Удалить" }).click();
+  await expect(page).toHaveURL(/\/account\?deleted=1/);
+  await expect(page.locator(".radar-inline-message--success")).toContainText("Приглашение удалено");
+
+  await page.goto("/invitations/new");
+  const draftTitle = uniqueTitle("Черновик через форму");
+  await page.getByLabel("Название мероприятия *").fill(draftTitle);
+  await page.getByLabel("Категория *").fill("Тестовая категория");
+  await page.getByLabel("Дата и время *").fill(futureDateTimeLocal());
+  await page.getByLabel("Место встречи *").fill("Вымышленная точка тестирования");
+  await page.getByLabel("Сколько человек ищете? *").fill("2");
+  await page.getByRole("button", { name: "Сохранить черновик" }).click();
+  await expect(page).toHaveURL(/\/invitations\/[0-9a-f-]+\?saved=1/);
+  const draftId = page.url().match(/\/invitations\/([0-9a-f-]+)\?/)?.[1];
+  expect(draftId).toBeTruthy();
+
+  await page.goto("/account");
+  const draftRow = page.locator(".radar-account-row").filter({ hasText: draftTitle });
+  await expect(draftRow.getByText("Черновик", { exact: true })).toBeVisible();
+  await draftRow.getByRole("link", { name: "Редактировать" }).click();
+  await expect(page.getByRole("button", { name: "Сохранить черновик" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Опубликовать черновик" })).toBeVisible();
+  const updatedDraftTitle = `${draftTitle} обновлён`;
+  await page.getByLabel("Название мероприятия *").fill(updatedDraftTitle);
+  await page.getByRole("button", { name: "Опубликовать черновик" }).click();
+  await expect(page).toHaveURL(new RegExp(`/invitations/${draftId}\\?saved=1`));
+  await expect(page.getByRole("heading", { name: updatedDraftTitle })).toBeVisible();
+  const draftStatus = await ownerClient.from("invitations").select("status").eq("id", draftId!).single();
+  expect(draftStatus.error).toBeNull();
+  expect(draftStatus.data?.status).toBe("published");
+});
+
+test("участие через UI обновляет счётчик, переживает поиск и отменяется", async ({ page }) => {
+  const { supabase: ownerClient } = await signInApi(owner);
+  const title = uniqueTitle("Участие локальный тест");
+  const invitationId = await createPublished(ownerClient, title, 1);
+
+  await signIn(page, attendee);
+  await page.goto("/");
+  const search = page.getByRole("searchbox", { name: "Поиск по названию или категории" });
+  await search.fill("запрос без совпадений в локальном форуме");
+  await expect(page.getByRole("heading", { name: "Ничего не найдено" })).toBeVisible();
+  await search.fill("");
+
+  await search.fill(title);
+  const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
+  await expect(card).toBeVisible();
+  await expect(card.getByText("0/1")).toBeVisible();
+  await card.getByRole("button", { name: `Присоединиться: ${title}` }).click();
+  await expect(card.getByText("1/1")).toBeVisible();
+  const cardCancel = card.getByRole("button", { name: `Отменить участие: ${title}` });
+  await expect(cardCancel).toHaveText("Не пойду");
+  await expect(cardCancel).toBeEnabled();
+
+  await search.fill("нет совпадений для локального теста");
+  await expect(page.getByRole("heading", { name: "Ничего не найдено" })).toBeVisible();
+  await search.fill(title);
+  await expect(card.getByText("1/1")).toBeVisible();
+  await page.getByRole("button", { name: "Очистить поиск" }).click();
+  await expect(page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) }).getByText("1/1")).toBeVisible();
+
+  await card.getByRole("button", { name: `Отменить участие: ${title}` }).click();
+  await expect(card.getByText("0/1")).toBeVisible();
+  await page.goto(`/invitations/${invitationId}`);
+  await expect(page.getByText("0 из 1")).toBeVisible();
+  await page.getByRole("button", { name: "Пойду!" }).click();
+  await expect(page.getByText("1 из 1")).toBeVisible();
+  const detailCancel = page.getByRole("button", { name: "Не пойду" });
+  await expect(detailCancel).toBeEnabled();
+  await detailCancel.click();
+  await expect(page.getByText("0 из 1")).toBeVisible();
+  await page.goto("/account");
+  await page.getByRole("tab", { name: "Участвую" }).click();
+  await expect(page.getByText("Пока нет участий")).toBeVisible();
+
+  const { data: feed, error } = await ownerClient.rpc("get_invitation_feed");
+  if (error) throw new Error("Не удалось проверить локальный счётчик после отмены.");
+  expect((feed as Array<{ invitation_id: string; participant_count: number }>).find((row) => row.invitation_id === invitationId)?.participant_count).toBe(0);
+});
+
+test("клиент показывает понятную серверную ошибку, а локальная БД отклоняет некорректные данные", async ({ page }) => {
+  const { supabase } = await signInApi(owner);
+  const invalid = await supabase.from("invitations").insert({
+    title: "   ",
+    category: "Тестовая категория",
+    event_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    location: "Вымышленная тестовая точка",
+    max_participants: 1,
+    status: "published",
+  });
+  expect(invalid.error?.code).toBe("23514");
+
+  await signIn(page, owner);
+  await page.goto("/invitations/new");
+  const title = uniqueTitle("Ошибка сервера локальный тест");
+  await page.getByLabel("Название мероприятия *").fill(title);
+  await page.getByLabel("Категория *").fill("Тестовая категория");
+  await page.getByLabel("Дата и время *").fill(futureDateTimeLocal());
+  await page.getByLabel("Место встречи *").fill("Вымышленная точка тестирования");
+  await page.getByLabel("Сколько человек ищете? *").fill("1");
+
+  const localOrigin = new URL(apiUrl!).origin;
+  await page.route("**/rest/v1/invitations**", async (route) => {
+    const requestUrl = new URL(route.request().url());
+    if (requestUrl.origin !== localOrigin) throw new Error("Браузерный тест отклонил нелокальный запрос.");
+    if (route.request().method() === "POST") {
+      await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ code: "500", message: "temporary local test error" }) });
+      return;
+    }
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Опубликовать" }).click();
+  await expect(page.locator(".radar-inline-message--error")).toContainText("Не удалось сохранить приглашение");
+});
+
+test("RLS защищает чужие записи; модератор удаляет только опубликованное через UI/API", async ({ page }) => {
+  const { supabase: ownerClient, user: ownerUser } = await signInApi(owner);
+  const { supabase: attendeeClient, user: attendeeUser } = await signInApi(attendee);
+  const { supabase: moderatorClient, user: moderatorUser } = await signInApi(moderator);
+
+  const foreignPublished = await createPublished(ownerClient, uniqueTitle("Чужая публикация"));
+  const { data: foreignDraft, error: foreignDraftError } = await ownerClient
+    .from("invitations")
+    .insert({ title: uniqueTitle("Чужой черновик"), category: "Тестовая категория", event_at: new Date(Date.now() + 40 * 86_400_000).toISOString(), location: "Вымышленная точка", max_participants: 2, status: "draft" })
+    .select("id")
+    .single();
+  if (foreignDraftError || !foreignDraft) throw new Error("Не удалось создать второй черновик локального теста.");
+
+  const otherEdit = await attendeeClient.from("invitations").update({ title: uniqueTitle("Запрещённое изменение") }).eq("id", foreignPublished).select("id").maybeSingle();
+  expect(otherEdit.error).toBeNull();
+  expect(otherEdit.data).toBeNull();
+  const otherDelete = await attendeeClient.from("invitations").delete().eq("id", foreignPublished).select("id").maybeSingle();
+  expect(otherDelete.error).toBeNull();
+  expect(otherDelete.data).toBeNull();
+  const otherDraftRead = await attendeeClient.from("invitations").select("id").eq("id", foreignDraft.id).maybeSingle();
+  expect(otherDraftRead.error).toBeNull();
+  expect(otherDraftRead.data).toBeNull();
+  const roleSpoof = await attendeeClient.from("profiles").update({ role: "moderator" }).eq("id", attendeeUser.id).select("id").maybeSingle();
+  expect(roleSpoof.error).toBeTruthy();
+
+  const idSpoof = await attendeeClient.from("invitations").insert({
+    title: uniqueTitle("Попытка сменить автора"), category: "Тестовая категория", event_at: new Date(Date.now() + 40 * 86_400_000).toISOString(), location: "Вымышленная точка", max_participants: 2, status: "published", author_id: ownerUser.id,
+  });
+  expect(idSpoof.error?.code).toBe("42501");
+  const directParticipationInsert = await attendeeClient.from("participations").insert({ user_id: ownerUser.id, invitation_id: foreignPublished });
+  expect(directParticipationInsert.error?.code).toBe("42501");
+
+  const ownerJoin = await ownerClient.rpc("join_invitation", { p_invitation_id: foreignPublished });
+  expect(ownerJoin.error?.code).toBe("23514");
+  const moderatorUpdate = await moderatorClient.from("invitations").update({ title: uniqueTitle("Запрещённое действие модератора") }).eq("id", foreignPublished).select("id").maybeSingle();
+  expect(moderatorUpdate.error).toBeNull();
+  expect(moderatorUpdate.data).toBeNull();
+  const moderatorDraftRead = await moderatorClient.from("invitations").select("id").eq("id", foreignDraft.id).maybeSingle();
+  expect(moderatorDraftRead.error).toBeNull();
+  expect(moderatorDraftRead.data).toBeNull();
+
+  await signIn(page, moderator);
+  await page.goto(`/invitations/${foreignPublished}`);
+  await expect(page.getByRole("button", { name: "Удалить" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Редактировать" })).toHaveCount(0);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Удалить" }).click();
+  await expect(page).toHaveURL(/\/account\?deleted=1/);
+  await expect(page.locator(".radar-inline-message--success")).toContainText("Приглашение удалено");
+  const deletedPublication = await ownerClient.from("invitations").select("id").eq("id", foreignPublished).maybeSingle();
+  expect(deletedPublication.error).toBeNull();
+  expect(deletedPublication.data).toBeNull();
+
+  const { data: moderatorDraft, error: moderatorDraftError } = await moderatorClient
+    .from("invitations")
+    .insert({ title: uniqueTitle("Черновик модератора"), category: "Тестовая категория", event_at: new Date(Date.now() + 40 * 86_400_000).toISOString(), location: "Вымышленная точка", max_participants: 2, status: "draft" })
+    .select("id")
+    .single();
+  if (moderatorDraftError || !moderatorDraft) throw new Error("Не удалось создать собственный черновик тестового модератора.");
+
+  const ownEdit = await moderatorClient.from("invitations").update({ title: uniqueTitle("Черновик модератора обновлён") }).eq("id", moderatorDraft.id).select("id").maybeSingle();
+  expect(ownEdit.error).toBeNull();
+  expect(ownEdit.data?.id).toBe(moderatorDraft.id);
+  const ownDelete = await moderatorClient.from("invitations").delete().eq("id", moderatorDraft.id).select("id").maybeSingle();
+  expect(ownDelete.error).toBeNull();
+  expect(ownDelete.data?.id).toBe(moderatorDraft.id);
+  expect(moderatorUser.id).toBeTruthy();
+});

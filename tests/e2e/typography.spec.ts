@@ -49,7 +49,7 @@ async function getDeclaredHeadingSpacing(
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?demo=success");
 });
 
 test("заголовки и дата карточки используют общий токен RoadRadio 400", async ({ page }) => {

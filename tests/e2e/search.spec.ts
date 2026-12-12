@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?demo=success");
 });
 
 test("ищет приглашения по названию и категории", async ({ page }) => {
@@ -22,7 +22,7 @@ test("ищет приглашения по названию и категори�
   await expect(page.getByRole("article")).toHaveCount(1);
 });
 
-test("очистка поиска снова показывает все демонстрационные карточки", async ({
+test("очистка поиска снова показывает все явно демонстрационные карточки", async ({
   page,
 }) => {
   const search = page.getByRole("searchbox", {
@@ -76,7 +76,7 @@ test("поиск работает с обычными пробелами пос�
   );
 });
 
-test("участие можно подтвердить и отменить; состояние сохраняется при поиске", async ({
+test("демо-состояние не изменяет участие и поиск сохраняет выдачу", async ({
   page,
 }) => {
   const search = page.getByRole("searchbox", {
@@ -89,59 +89,38 @@ test("участие можно подтвердить и отменить; со
     });
 
   await expect(boardGames.getByText("1/2")).toBeVisible();
-  await boardGames
-    .getByRole("button", {
-      name: "Присоединиться: Вечер настольных игр",
-    })
-    .click();
-  await expect(boardGames.getByText("2/2")).toBeVisible();
-  await expect(
-    boardGames.getByRole("button", {
-      name: "Отменить участие: Вечер настольных игр",
-    }),
-  ).toHaveText("Не пойду");
+  const demoAction = boardGames.getByRole("button", {
+    name: "Демо-просмотр: Вечер настольных игр",
+  });
+  await expect(demoAction).toBeDisabled();
+  await expect(boardGames.getByText("1/2")).toBeVisible();
 
   await search.fill("кино");
   await expect(page.getByRole("article")).toHaveCount(1);
   await search.fill("настольные игры");
-  await expect(boardGames.getByText("2/2")).toBeVisible();
+  await expect(boardGames.getByText("1/2")).toBeVisible();
   await page.getByRole("button", { name: "Очистить поиск" }).click();
   await expect(page.getByRole("article")).toHaveCount(6);
-  await expect(boardGames.getByText("2/2")).toBeVisible();
-
-  await boardGames
-    .getByRole("button", {
-      name: "Отменить участие: Вечер настольных игр",
-    })
-    .click();
   await expect(boardGames.getByText("1/2")).toBeVisible();
-  await expect(
-    boardGames.getByRole("button", {
-      name: "Присоединиться: Вечер настольных игр",
-    }),
-  ).toHaveText("Пойду!");
 });
 
 test("карточками можно управлять клавиатурой с видимым фокусом", async ({
   page,
 }) => {
-  await page.keyboard.press("Tab");
   const search = page.getByRole("searchbox", {
     name: "Поиск по названию или категории",
   });
+  await search.focus();
   await expect(search).toBeFocused();
 
   await page.keyboard.press("Tab");
-  const join = page.getByRole("button", {
-    name: "Присоединиться: Вечер настольных игр",
+  const firstTitle = page.getByRole("link", {
+    name: "Вечер настольных игр",
   });
-  await expect(join).toBeFocused();
-  await expect(join).toHaveCSS("outline-style", "solid");
-
+  await expect(firstTitle).toBeFocused();
+  await expect(firstTitle).toHaveCSS("outline-style", "solid");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("article").first().getByText("2/2")).toBeVisible();
-  await page.keyboard.press("Space");
-  await expect(page.getByRole("article").first().getByText("1/2")).toBeVisible();
+  await expect(page).toHaveURL(/\/invitations\/board-games\?demo=success/);
 });
 
 test("главная страница не переполняет экран на трёх ширинах", async ({
@@ -149,7 +128,7 @@ test("главная страница не переполняет экран н�
 }) => {
   for (const width of [375, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
+    await page.goto("/?demo=success");
 
     await expect
       .poll(() =>

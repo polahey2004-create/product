@@ -4,10 +4,10 @@ import { authErrorMessage } from "@/lib/auth/errors";
 
 describe("auth form validation", () => {
   it("accepts a Cyrillic username and optional leading @", () => {
-    expect(normalizeUsername("  @Мария_7  ")).toBe("Мария_7");
+    expect(normalizeUsername("  @РадарТест_7  ")).toBe("РадарТест_7");
     expect(validateAuthForm("register", {
-      username: "@Мария_7",
-      email: "maria@example.com",
+      username: "@РадарТест_7",
+      email: "student_test@example.invalid",
       password: "RadarPass8",
       passwordConfirm: "RadarPass8",
     })).toEqual({});
@@ -18,7 +18,7 @@ describe("auth form validation", () => {
     (username) => {
       expect(validateAuthForm("register", {
         username,
-        email: "maria@example.com",
+        email: "student_test@example.invalid",
         password: "RadarPass8",
         passwordConfirm: "RadarPass8",
       }).username).toBeTruthy();
@@ -33,8 +33,8 @@ describe("auth form validation", () => {
 
   it("requires a strong enough password and matching confirmation", () => {
     const errors = validateAuthForm("register", {
-      username: "maria",
-      email: "maria@example.com",
+      username: "radar_test",
+      email: "student_test@example.invalid",
       password: "short",
       passwordConfirm: "different",
     });
@@ -43,7 +43,7 @@ describe("auth form validation", () => {
   });
 
   it("requires a password for login and permits recovery to validate without email", () => {
-    expect(validateAuthForm("login", { email: "maria@example.com" }).password).toBeTruthy();
+    expect(validateAuthForm("login", { email: "student_test@example.invalid" }).password).toBeTruthy();
     expect(validateAuthForm("reset", {
       password: "NewRadarPass8",
       passwordConfirm: "NewRadarPass8",

@@ -172,7 +172,7 @@ test("регистрация, роль профиля, выход и повто�
   await registerAndConfirm(page, account);
   await expect(page.getByText("Ваша роль: пользователь")).toBeVisible();
 
-  await page.getByRole("button", { name: "Выйти из аккаунта" }).click();
+  await page.getByRole("button", { name: "Выйти", exact: true }).click();
   await expect(page).toHaveURL(/\/login/);
   await page.getByLabel("Электронная почта").fill(account.email);
   await page.getByLabel("Пароль", { exact: true }).fill(account.password);
@@ -194,7 +194,7 @@ test("повторная отправка письма использует Supa
     await expect.poll(async () => (await getMessages(account.email)).length, { timeout: 25_000 }).toBeGreaterThan(0);
   } else {
     await expect(page).toHaveURL(/\/account/);
-    await page.getByRole("button", { name: "Выйти из аккаунта" }).click();
+    await page.getByRole("button", { name: "Выйти", exact: true }).click();
     await expect(page).toHaveURL(/\/login/);
     await page.goto(`/confirm-email?email=${encodeURIComponent(account.email)}`);
   }
@@ -213,7 +213,7 @@ test("повторная отправка письма использует Supa
 test("восстановление пароля по email позволяет задать новый пароль и войти", async ({ page }) => {
   const account = uniqueAccount();
   await registerAndConfirm(page, account);
-  await page.getByRole("button", { name: "Выйти из аккаунта" }).click();
+  await page.getByRole("button", { name: "Выйти", exact: true }).click();
   await page.goto("/forgot-password");
   await page.getByLabel("Электронная почта").fill(account.email);
   await page.getByRole("button", { name: "Отправить ссылку" }).click();

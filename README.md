@@ -61,14 +61,12 @@ npm run dev
 
 ## Текущее состояние
 
-Настроено окружение разработки.
-Выполнена базовая адаптация визуального оформления
-под авторский дизайн проекта в Figma.
+Настроено окружение разработки и авторский дизайн проекта.
 
-Реализованы демонстрационный поиск приглашений, схема данных КТ-3 и экраны
-регистрации/авторизации. Auth-письма и redirect URL требуют настройки в
-параметрах Supabase-проекта перед размещением приложения. ИИ-помощник остаётся
-на этапе разработки.
+Форум и поиск подключены к опубликованным приглашениям Supabase. Доступны
+страница приглашения, создание/редактирование/удаление, участие, отмена участия
+и личный кабинет. Регистрация и вход используют Supabase Auth. ИИ-помощник
+остаётся на этапе разработки.
 
 ### Матрица экранов авторизации
 
@@ -85,6 +83,36 @@ npm run dev
 Параметр `demo` показывает только видимую пометку предпросмотра и не выдаёт
 сессию, не подтверждает email и не изменяет роль. Все действия форм по-прежнему
 направлены в Supabase Auth.
+
+### Матрица экранов приглашений КТ-2/КТ-3
+
+| Экран | Настоящий маршрут | Демо-состояния для ручной проверки |
+| --- | --- | --- |
+| Форум и поиск | `/` | [загрузка](http://localhost:3000/?demo=loading), [пустая выдача](http://localhost:3000/?demo=empty), [ошибка](http://localhost:3000/?demo=error), [пример карточек](http://localhost:3000/?demo=success) |
+| Приглашение | `/invitations/<id>` | [загрузка](http://localhost:3000/invitations/board-games?demo=loading), [не найдено](http://localhost:3000/invitations/board-games?demo=empty), [ошибка](http://localhost:3000/invitations/board-games?demo=error), [пример](http://localhost:3000/invitations/board-games?demo=success) |
+| Создание | `/invitations/new` | [загрузка](http://localhost:3000/invitations/new?demo=loading), [пустая форма](http://localhost:3000/invitations/new?demo=empty), [ошибка](http://localhost:3000/invitations/new?demo=error), [валидация](http://localhost:3000/invitations/new?demo=validation), [серверная ошибка](http://localhost:3000/invitations/new?demo=server-error), [успех](http://localhost:3000/invitations/new?demo=success) |
+| Редактирование | `/invitations/<id>/edit` | [загрузка](http://localhost:3000/invitations/board-games/edit?demo=loading), [пустая форма](http://localhost:3000/invitations/board-games/edit?demo=empty), [ошибка](http://localhost:3000/invitations/board-games/edit?demo=error), [валидация](http://localhost:3000/invitations/board-games/edit?demo=validation), [серверная ошибка](http://localhost:3000/invitations/board-games/edit?demo=server-error), [успех](http://localhost:3000/invitations/board-games/edit?demo=success) |
+| Личный кабинет | `/account` | [загрузка](http://localhost:3000/account?demo=loading), [пустое состояние](http://localhost:3000/account?demo=empty), [ошибка](http://localhost:3000/account?demo=error), [пример](http://localhost:3000/account?demo=success) |
+
+Чтобы проверить реальные данные, запускайте приложение с локальным Supabase и
+войдите через `/login`. Демо-состояния показывают вымышленные материалы,
+помечены уведомлением, не создают сессию и отключают запись/изменение данных.
+Маршрут `/account?demo=success` — только визуальный предпросмотр; он не открывает
+настоящий личный кабинет.
+
+Оригинальные материалы экранов находятся в `docs/event-design/`. Демонстрационные
+кадры для ручной проверки: [docs/screens](./docs/screens/). В каталоге есть все
+состояния на 375 px, все состояния форума и успешные экраны приглашения,
+создания, редактирования и кабинета на 768 и 1440 px.
+
+**Автоматические проверки приглашений:** `npm run test:kt2:e2e` проверяет поиск,
+карточки, клавиатурное управление и адаптивность; `npm run test:invitations:e2e`
+проверяет локальную БД, пользовательский CRUD публикаций и черновиков, участие,
+ошибки и прямые API/RLS-права; `npm run capture:kt2:screens` обновляет
+скриншоты. Эти команды рассчитаны на уже работающий изолированный проект
+`radar-kt3-fulltest` с API `127.0.0.1:55321` и не сбрасывают базу. Первый
+интеграционный запуск применяет только предусмотренную локальную migration
+`get_my_invitations()`.
 ## Проверки
 ```text
 npm run typecheck
@@ -93,6 +121,10 @@ npm run build
 npx playwright install chromium
 npm run test:e2e
 RADAR_AUTH_SUPABASE_WORKDIR=/private/tmp/radar-kt3-full-stack-20261211 npm run test:auth:e2e
+npm run build:local
+npm run test:kt2:e2e
+npm run test:invitations:e2e
+npm run capture:kt2:screens
 ```
 
 CI запускает эти же проверки на push/PR. E2E поднимает свой сервер на 3100. Smoke-тест — пример инструмента, не закрывает будущий сценарий КТ-4.

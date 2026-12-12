@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import type { Invitation } from "@/lib/demo-invitations";
+import type { Invitation } from "@/lib/invitations/types";
 import { keepRussianShortWordsTogether } from "@/lib/russian-typography";
 
 function ProfileIcon() {
@@ -48,12 +49,19 @@ export function EventCard({
   invitation,
   joined,
   onToggleParticipation,
+  busy = false,
+  demo = false,
+  onDelete,
 }: {
   invitation: Invitation;
   joined: boolean;
-  onToggleParticipation: (invitationId: string) => void;
+  onToggleParticipation: (invitationId: string) => void | Promise<void>;
+  busy?: boolean;
+  demo?: boolean;
+  onDelete?: (invitationId: string) => void;
 }) {
-  const participantCount = invitation.participantCount + Number(joined);
+  const participantCount = invitation.participantCount;
+  const isFull = participantCount >= invitation.maxParticipants;
   const displayTitle = keepRussianShortWordsTogether(invitation.title);
 
   return (
@@ -76,7 +84,12 @@ export function EventCard({
         id={`invitation-title-${invitation.id}`}
         className="type-heading invitation-card__title text-event-title-mobile sm:text-title"
       >
-        {displayTitle}
+        <Link
+          className="invitation-card__title-link"
+          href={`/invitations/${encodeURIComponent(invitation.id)}${demo ? "?demo=success" : ""}`}
+        >
+          {displayTitle}
+        </Link>
       </h3>
 
       <div className="invitation-card__footer">
@@ -105,13 +118,26 @@ export function EventCard({
           size="compact"
           className="invitation-action"
           aria-pressed={joined}
-          aria-label={`${joined ? "Отменить участие" : "Присоединиться"}: ${displayTitle}`}
+          aria-label={demo ? `Демо-просмотр: ${displayTitle}` : `${joined ? "Отменить участие" : "Присоединиться"}: ${displayTitle}`}
           data-joined={joined}
+          loading={busy}
+          disabled={demo || (isFull && !joined)}
           onClick={() => onToggleParticipation(invitation.id)}
         >
-          {joined ? "Не пойду" : "Пойду!"}
+          {demo ? "Демо" : joined ? "Не пойду" : isFull ? "Мест нет" : "Пойду!"}
         </Button>
       </div>
+      {onDelete ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="invitation-card__delete"
+          onClick={() => onDelete(invitation.id)}
+        >
+          Удалить
+        </Button>
+      ) : null}
     </article>
   );
 }

@@ -42,16 +42,27 @@ export function Button({
   ...props
 }: ButtonProps) {
   const Comp = asChild ? Slot : "button";
+
+  if (asChild) {
+    return (
+      <Comp
+        className={cn(buttonVariants({ variant, size, className }))}
+        {...props}
+        aria-busy={loading || undefined}
+      >
+        {children}
+      </Comp>
+    );
+  }
+
   return (
     <Comp
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
-      disabled={asChild ? undefined : disabled || loading}
+      disabled={disabled || loading}
       aria-busy={loading || undefined}
     >
-      {loading && !asChild ? (
-        <span className="button-spinner" aria-hidden="true" />
-      ) : null}
+      {loading ? <span className="button-spinner" aria-hidden="true" /> : null}
       {children}
     </Comp>
   );

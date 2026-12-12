@@ -1,15 +1,6 @@
-export interface Invitation {
-  id: string;
-  title: string;
-  category: string;
-  description: string;
-  dateTime: string;
-  dateLabel: string;
-  location: string;
-  authorHandle: string;
-  participantCount: number;
-  maxParticipants: number;
-}
+import type { Invitation } from "@/lib/invitations/types";
+
+export type { Invitation } from "@/lib/invitations/types";
 
 export const demoInvitations: Invitation[] = [
   {
@@ -21,7 +12,11 @@ export const demoInvitations: Invitation[] = [
     dateTime: "Суббота, 19 декабря · 18:00",
     dateLabel: "СБ, 19 ДЕК",
     location: "Коворкинг «Секция»",
-    authorHandle: "@maria",
+    authorUsername: "radar_demo",
+    authorHandle: "@radar_demo",
+    authorAvatarUrl: null,
+    eventAt: "2027-12-19T15:00:00.000Z",
+    status: "published",
     participantCount: 1,
     maxParticipants: 2,
   },
@@ -34,7 +29,11 @@ export const demoInvitations: Invitation[] = [
     dateTime: "Воскресенье, 20 декабря · 12:00",
     dateLabel: "ВС, 20 ДЕК",
     location: "Главный вход в парк",
-    authorHandle: "@maria",
+    authorUsername: "radar_demo",
+    authorHandle: "@radar_demo",
+    authorAvatarUrl: null,
+    eventAt: "2027-12-20T09:00:00.000Z",
+    status: "published",
     participantCount: 0,
     maxParticipants: 3,
   },
@@ -47,7 +46,11 @@ export const demoInvitations: Invitation[] = [
     dateTime: "Воскресенье, 20 декабря · 15:00",
     dateLabel: "ВС, 20 ДЕК",
     location: "Студия «Тёплая глина»",
-    authorHandle: "@maria",
+    authorUsername: "radar_demo",
+    authorHandle: "@radar_demo",
+    authorAvatarUrl: null,
+    eventAt: "2027-12-20T12:00:00.000Z",
+    status: "published",
     participantCount: 0,
     maxParticipants: 3,
   },
@@ -60,7 +63,11 @@ export const demoInvitations: Invitation[] = [
     dateTime: "Пятница, 25 декабря · 19:00",
     dateLabel: "ПТ, 25 ДЕК",
     location: "Кинозал «Маяк»",
-    authorHandle: "@maria",
+    authorUsername: "radar_demo",
+    authorHandle: "@radar_demo",
+    authorAvatarUrl: null,
+    eventAt: "2027-12-25T16:00:00.000Z",
+    status: "published",
     participantCount: 0,
     maxParticipants: 2,
   },
@@ -73,7 +80,11 @@ export const demoInvitations: Invitation[] = [
     dateTime: "Суббота, 26 декабря · 10:00",
     dateLabel: "СБ, 26 ДЕК",
     location: "Вход в парк у фонтана",
-    authorHandle: "@maria",
+    authorUsername: "radar_demo",
+    authorHandle: "@radar_demo",
+    authorAvatarUrl: null,
+    eventAt: "2027-12-26T07:00:00.000Z",
+    status: "published",
     participantCount: 0,
     maxParticipants: 4,
   },
@@ -86,7 +97,11 @@ export const demoInvitations: Invitation[] = [
     dateTime: "Суббота, 26 декабря · 18:30",
     dateLabel: "СБ, 26 ДЕК",
     location: "Репетиционная «Нота»",
-    authorHandle: "@maria",
+    authorUsername: "radar_demo",
+    authorHandle: "@radar_demo",
+    authorAvatarUrl: null,
+    eventAt: "2027-12-26T15:30:00.000Z",
+    status: "published",
     participantCount: 0,
     maxParticipants: 3,
   },

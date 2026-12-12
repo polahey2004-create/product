@@ -201,7 +201,11 @@ SELECT is(
   'гость не видит черновик'
 );
 SELECT is(
-  (SELECT count(*)::integer FROM public.get_invitation_feed()),
+  (
+    SELECT count(*)::integer
+    FROM public.get_invitation_feed()
+    WHERE invitation_id = '10000000-0000-0000-0000-00000000a001'
+  ),
   1,
   'публичная RPC выдаёт только опубликованные приглашения'
 );

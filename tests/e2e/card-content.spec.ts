@@ -11,7 +11,7 @@ const longInvitation = {
 test("длинные данные карточки переносятся без обрезания и наложений на мобильном, планшете и десктопе", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?demo=success");
   const card = page.getByRole("article").first();
   const defaultHeight = await card.evaluate(
     (element) => element.getBoundingClientRect().height,

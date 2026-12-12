@@ -1,17 +1,22 @@
 import { EventSearch } from "@/components/event-search";
-import { demoInvitations } from "@/lib/demo-invitations";
+import { Button } from "@/components/ui/button";
+import { getInvitationDemoState } from "@/lib/invitations/demo";
 import { keepRussianShortWordsTogether } from "@/lib/russian-typography";
+import Link from "next/link";
 
-export default function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ demo?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const demoState = getInvitationDemoState(params.demo);
   return (
     <main className="mx-auto min-h-screen w-full max-w-home px-page py-8 sm:px-page-wide sm:py-12 lg:px-page">
       <header>
         <p className="text-caption font-semibold tracking-wide text-primary">
           РАДАР · ФОРУМ ПРИГЛАШЕНИЙ
         </p>
-        <div className="mt-5 inline-flex rounded-control border border-extra-gray bg-menu-overlay px-3 py-1 text-caption font-medium text-secondary">
-          Демонстрационные данные
-        </div>
         <h1 className="type-heading mt-5 text-display lg:whitespace-nowrap">
           {keepRussianShortWordsTogether("Найди компанию на мероприятие")}
         </h1>
@@ -20,9 +25,13 @@ export default function Home() {
             "Ищи приглашения по названию или интересующей тебя категории.",
           )}
         </p>
+        <div className="radar-home-actions">
+          <Button asChild><Link href="/invitations/new">Создать приглашение</Link></Button>
+          <Button asChild variant="outline"><Link href="/account">Мои приглашения</Link></Button>
+        </div>
       </header>
 
-      <EventSearch invitations={demoInvitations} />
+      <EventSearch demoState={demoState} />
     </main>
   );
 }
