@@ -54,11 +54,15 @@ export function EventSearch({ demoState = null }: { demoState?: InvitationDemoSt
   }, [demoState]);
 
   const demoMode = demoView !== null;
-  const invitations: readonly Invitation[] = demoMode
-    ? demoView === "success"
-      ? demoInvitations
-      : []
-    : snapshot.invitations;
+  const invitations: readonly Invitation[] = useMemo(() => {
+    if (demoMode) return demoView === "success" ? demoInvitations : [];
+
+    const ownedIds = new Set(snapshot.ownedIds);
+    return snapshot.invitations.map((invitation) => ({
+      ...invitation,
+      isMine: ownedIds.has(invitation.id),
+    }));
+  }, [demoMode, demoView, snapshot.invitations, snapshot.ownedIds]);
   const results = useMemo(() => searchInvitations(invitations, query), [invitations, query]);
   const isLoading = demoMode ? demoView === "loading" : requestState === "loading";
   const isError = demoMode ? demoView === "error" : requestState === "error";
