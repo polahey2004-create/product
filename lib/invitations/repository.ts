@@ -1,4 +1,5 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import type {
   ForumSnapshot,
   Invitation,
@@ -86,6 +87,7 @@ export function invitationErrorMessage(error: unknown, fallback = "Не удал
 
 export async function getCurrentProfile(supabase = getSupabaseBrowserClient()) {
   const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (isAuthSessionMissingError(userError)) return null;
   if (userError) throwDataError(userError);
   if (!userData.user) return null;
 
