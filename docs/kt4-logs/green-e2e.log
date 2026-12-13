@@ -1,0 +1,39 @@
+Commit: de88aa013bc88182a7a5c384fd08c1e342b3c3ba
+Command: npm run test:invitations:e2e
+
+> technical-literacy-starter@1.0.0 test:invitations:e2e
+> node scripts/test-invitations-local.mjs integration
+
+Warning: --local isn't needed (local is the default) and will be removed in v4
+Target: local stack (127.0.0.1:55322)
+Local database is up to date.
+Target: local stack (127.0.0.1:55322)
+/private/tmp/radar-kt3-full-stack-20261211/supabase/tests/database/kt3_access_policies_test.sql ..... ok
+/private/tmp/radar-kt3-full-stack-20261211/supabase/tests/database/kt3_my_invitations_rpc_test.sql .. ok
+/private/tmp/radar-kt3-full-stack-20261211/supabase/tests/database/kt3_schema_security_test.sql ..... ok
+All tests successful.
+Files=3, Tests=89,  0 wallclock secs ( 0.01 usr  0.01 sys +  0.01 cusr  0.00 csys =  0.03 CPU)
+Result: PASS
+Warning: --local isn't needed (local is the default) and will be removed in v4
+Target: local stack (127.0.0.1:55322)
+Linting schema: extensions
+Linting schema: private
+Linting schema: public
+
+No schema errors found
+
+Running 6 tests using 1 worker
+
+  ✓  1 tests/invitations-e2e/invitations.spec.ts:90:1 › пользователь создаёт, открывает, изменяет и удаляет своё приглашение через интерфейс (6.9s)
+  ✓  2 tests/invitations-e2e/invitations.spec.ts:146:1 › участие проходит ключевой сценарий и сохраняется после перезагрузки (9.6s)
+  ✓  3 tests/invitations-e2e/invitations.spec.ts:232:1 › автор своей карточки не получает действие участия (1.8s)
+  ✓  4 tests/invitations-e2e/invitations.spec.ts:249:1 › после заполнения мест запись отклоняется БД, кнопка показывает «Мест нет» (3.5s)
+  ✓  5 tests/invitations-e2e/invitations.spec.ts:280:1 › клиент показывает понятную серверную ошибку, а локальная БД отклоняет некорректные данные (1.8s)
+  ✓  6 tests/invitations-e2e/invitations.spec.ts:315:1 › RLS защищает чужие записи; модератор удаляет только опубликованное через UI/API (2.1s)
+
+  6 passed (29.3s)
+Exit code: 0
+
+Saving session...
+...saving history...truncating history files...
+...completed.

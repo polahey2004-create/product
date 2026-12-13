@@ -1,0 +1,77 @@
+Commit: a216deaf6c5e36d0a379d3fec293937564bbe18d
+Command: npm run test:invitations:e2e
+
+> technical-literacy-starter@1.0.0 test:invitations:e2e
+> node scripts/test-invitations-local.mjs integration
+
+Warning: --local isn't needed (local is the default) and will be removed in v4
+Target: local stack (127.0.0.1:55322)
+Local database is up to date.
+Target: local stack (127.0.0.1:55322)
+/private/tmp/radar-kt3-full-stack-20261211/supabase/tests/database/kt3_access_policies_test.sql ..... ok
+/private/tmp/radar-kt3-full-stack-20261211/supabase/tests/database/kt3_my_invitations_rpc_test.sql .. ok
+/private/tmp/radar-kt3-full-stack-20261211/supabase/tests/database/kt3_schema_security_test.sql ..... ok
+All tests successful.
+Files=3, Tests=89,  0 wallclock secs ( 0.00 usr +  0.01 sys =  0.01 CPU)
+Result: PASS
+Warning: --local isn't needed (local is the default) and will be removed in v4
+Target: local stack (127.0.0.1:55322)
+Linting schema: extensions
+Linting schema: private
+Linting schema: public
+
+No schema errors found
+
+Running 6 tests using 1 worker
+
+  ✓  1 tests/invitations-e2e/invitations.spec.ts:90:1 › пользователь создаёт, открывает, изменяет и удаляет своё приглашение через интерфейс (8.3s)
+  ✓  2 tests/invitations-e2e/invitations.spec.ts:146:1 › участие проходит ключевой сценарий и сохраняется после перезагрузки (9.4s)
+  ✘  3 tests/invitations-e2e/invitations.spec.ts:232:1 › автор своей карточки не получает действие участия (16.9s)
+  ✓  4 tests/invitations-e2e/invitations.spec.ts:249:1 › после заполнения мест запись отклоняется БД, кнопка показывает «Мест нет» (3.5s)
+  ✓  5 tests/invitations-e2e/invitations.spec.ts:280:1 › клиент показывает понятную серверную ошибку, а локальная БД отклоняет некорректные данные (2.3s)
+  ✓  6 tests/invitations-e2e/invitations.spec.ts:315:1 › RLS защищает чужие записи; модератор удаляет только опубликованное через UI/API (2.1s)
+
+
+  1) tests/invitations-e2e/invitations.spec.ts:232:1 › автор своей карточки не получает действие участия 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByRole('article').filter({ has: getByRole('heading', { name: 'Своё приглашение локальный тест mxlqbptx493l' }) }).getByRole('button', { name: /^Присоединиться:/ })
+    Expected: 0
+    Received: 1
+    Timeout:  15000ms
+
+    Call log:
+      - Expect "toHaveCount" getByRole('article').filter({ has: getByRole('heading', { name: 'Своё приглашение локальный тест mxlqbptx493l' }) }).getByRole('button', { name: /^Присоединиться:/ }) with timeout 15000ms
+      - waiting for getByRole('article').filter({ has: getByRole('heading', { name: 'Своё приглашение локальный тест mxlqbptx493l' }) }).getByRole('button', { name: /^Присоединиться:/ })
+        34 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      244 |   const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
+      245 |   await expect(card).toBeVisible();
+    > 246 |   await expect(card.getByRole("button", { name: /^Присоединиться:/ })).toHaveCount(0);
+          |                                                                        ^
+      247 | });
+      248 |
+      249 | test("после заполнения мест запись отклоняется БД, кнопка показывает «Мест нет»", async ({ page }) => {
+        at /private/tmp/radar-kt4-red/tests/invitations-e2e/invitations.spec.ts:246:72
+
+    Error Context: test-results/invitations-автор-своей-ка-d5fe7-е-получает-действие-участия/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/invitations-автор-своей-ка-d5fe7-е-получает-действие-участия/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/invitations-автор-своей-ка-d5fe7-е-получает-действие-участия/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    tests/invitations-e2e/invitations.spec.ts:232:1 › автор своей карточки не получает действие участия 
+  5 passed (47.2s)
+Exit code: 1
+
+Saving session...
+...saving history...truncating history files...
+...completed.
