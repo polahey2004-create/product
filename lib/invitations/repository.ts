@@ -112,9 +112,13 @@ export async function getCurrentProfile(supabase = getSupabaseBrowserClient()) {
 }
 
 async function getFeed() {
-  const { data, error } = await getSupabaseBrowserClient().rpc("get_invitation_feed");
-  if (error) throwDataError(error);
-  return ((data ?? []) as InvitationFeedRow[]).map(mapFeedRow);
+  const response = await fetch("/api/invitations/feed", { cache: "no-store" });
+  if (!response.ok) throw new Error("Не удалось загрузить публичную ленту приглашений.");
+  const data = (await response.json()) as InvitationFeedRow[] | null;
+  if (data !== null && !Array.isArray(data)) {
+    throw new Error("Сервер вернул некорректный формат публичной ленты.");
+  }
+  return (data ?? []).map(mapFeedRow);
 }
 
 async function getJoinedIds() {

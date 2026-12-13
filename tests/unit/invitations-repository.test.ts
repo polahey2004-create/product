@@ -36,8 +36,9 @@ describe("invitation repository auth and empty feed", () => {
       data: { user: null },
       error: new AuthSessionMissingError(),
     });
-    const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
-    mockedBrowserClient.mockReturnValue(clientWithAuth(getUser, { rpc }));
+    const fetchFeed = vi.fn().mockResolvedValue(Response.json([]));
+    vi.stubGlobal("fetch", fetchFeed);
+    mockedBrowserClient.mockReturnValue(clientWithAuth(getUser));
 
     await expect(getForumSnapshot()).resolves.toMatchObject({
       invitations: [],
@@ -45,7 +46,7 @@ describe("invitation repository auth and empty feed", () => {
       profile: null,
       ownedIds: [],
     });
-    expect(rpc).toHaveBeenCalledWith("get_invitation_feed");
+    expect(fetchFeed).toHaveBeenCalledWith("/api/invitations/feed", { cache: "no-store" });
   });
 
   test("проверяет авторизованного пользователя через getUser и загружает профиль", async () => {
