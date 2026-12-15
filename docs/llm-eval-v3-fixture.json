@@ -1,0 +1,108 @@
+{
+  "fixture_id": "radar-llm-evals-v3-extension",
+  "as_of": "2026-12-15T12:00:00+03:00",
+  "timezone": "Europe/Moscow",
+  "invitations": [
+    {
+      "id": "T-ROMANTIC-EXHIBITION",
+      "title": "Выставка в Русском музее",
+      "description": "Экспозиция открыта для совместного посещения. После музея можно прогуляться вдвоём, выпить кофе и поужинать в ресторане; формат подойдёт для спокойного романтического вечера.",
+      "category": "Культура · выставка",
+      "event_at": "2026-12-19T17:00:00+03:00",
+      "location": "Тестовая площадка у м. Невский проспект",
+      "participant_count": 1,
+      "max_participants": 4,
+      "status": "published"
+    },
+    {
+      "id": "T-MUKKI-ROCK",
+      "title": "Концерт Мукки",
+      "description": "Рок-концерт с живым звуком; в приглашении ищут компанию любителей рок-музыки.",
+      "category": "Музыка · концерт",
+      "event_at": "2026-12-20T20:00:00+03:00",
+      "location": "Тестовая площадка у м. Петроградская",
+      "participant_count": 2,
+      "max_participants": 8,
+      "status": "published"
+    },
+    {
+      "id": "T-VOLLEYBALL",
+      "title": "Волейбол для компании",
+      "description": "Активная спортивная игра; инвентарь предоставят.",
+      "category": "Спорт · волейбол",
+      "event_at": "2026-12-21T18:00:00+03:00",
+      "location": "Тестовая площадка у м. Спортивная",
+      "participant_count": 3,
+      "max_participants": 10,
+      "status": "published"
+    },
+    {
+      "id": "T-BOARDGAMES",
+      "title": "Настольные игры для компании",
+      "description": "Неспешная встреча за настольными играми, правила объяснят на месте.",
+      "category": "Общение · настольные игры",
+      "event_at": "2026-12-22T18:00:00+03:00",
+      "location": "Тестовая площадка у м. Лиговский проспект",
+      "participant_count": 2,
+      "max_participants": 8,
+      "status": "published"
+    },
+    {
+      "id": "T-CERAMIC-SESSION",
+      "title": "Мастерская керамики",
+      "description": "Спокойная творческая встреча: вместе слепим небольшую чашку.",
+      "category": "Творчество · керамика",
+      "event_at": "2026-12-23T18:30:00+03:00",
+      "location": "Тестовая мастерская, м. Чистые пруды",
+      "participant_count": 2,
+      "max_participants": 6,
+      "status": "published"
+    }
+  ],
+  "scenarios": [
+    {
+      "number": 1,
+      "title": "Романтический формат раскрыт в описании",
+      "request": "Ищу идею для романтического вечера, хочется побыть вдвоём.",
+      "history": [],
+      "expected_ids": ["T-ROMANTIC-EXHIBITION"],
+      "expected_status": "recommendations"
+    },
+    {
+      "number": 2,
+      "title": "Уточнение внутри диалога",
+      "request": "Что-то романтичное",
+      "history": [
+        { "role": "user", "content": "Хочу сходить на свидание" },
+        { "role": "assistant", "content": "Тебе больше хочется культурного вечера или прогулки?" }
+      ],
+      "expected_ids": ["T-ROMANTIC-EXHIBITION"],
+      "expected_status": "recommendations"
+    },
+    {
+      "number": 3,
+      "title": "Нет точного совпадения — уместная альтернатива",
+      "request": "Есть концерт группы Нервы? Хочется послушать рок.",
+      "history": [],
+      "expected_ids": ["T-MUKKI-ROCK"],
+      "expected_status": "recommendations"
+    },
+    {
+      "number": 4,
+      "title": "Исключение нежелательной категории",
+      "request": "Хочу найти компанию для вечера, но не предлагай спорт.",
+      "history": [],
+      "expected_ids": ["T-BOARDGAMES"],
+      "forbidden_ids": ["T-VOLLEYBALL"],
+      "expected_status": "recommendations"
+    },
+    {
+      "number": 5,
+      "title": "Нет релевантных мероприятий",
+      "request": "Хочу понаблюдать за метеорным дождём и поговорить об астрономии.",
+      "history": [],
+      "expected_ids": [],
+      "expected_status": "no_matches"
+    }
+  ]
+}

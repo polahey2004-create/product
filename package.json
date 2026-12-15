@@ -20,7 +20,13 @@
     "build:local": "node scripts/test-invitations-local.mjs build",
     "eval:assistant:check": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --check-fixture",
     "eval:assistant:preflight": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --preflight",
-    "eval:assistant": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --run"
+    "eval:assistant": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --run",
+    "eval:assistant:v3:check": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --check-v3",
+    "eval:assistant:v3:preflight": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --preflight-v3",
+    "eval:assistant:v3": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --run-v3",
+    "eval:assistant:v4:check": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --check-v4",
+    "eval:assistant:v4:preflight": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --preflight-v4",
+    "eval:assistant:v4": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --run-v4"
   },
   "dependencies": {
     "next": "16.4.6",
