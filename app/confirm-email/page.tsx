@@ -47,7 +47,7 @@ export default function ConfirmEmailPage() {
   }
 
   return (
-    <AuthShell backHref="/register">
+    <AuthShell backHref="/register" navTitle="Регистрация" className="auth-content--confirm">
       <AuthIllustration src="/auth/radar-mail.svg" alt="Конверт с письмом подтверждения" />
       <AuthHeading>Проверьте почту</AuthHeading>
       <p className="auth-copy">
@@ -57,7 +57,7 @@ export default function ConfirmEmailPage() {
       <AuthMessage variant={isSuccess ? "success" : "error"}>{message}</AuthMessage>
       <button className="auth-submit" type="button" onClick={resend} disabled={loading} aria-busy={loading}>
         {loading ? <span className="auth-spinner" aria-hidden="true" /> : null}
-        <span>{loading ? "Отправляем…" : "Отправить письмо ещё раз"}</span>
+        <span>{loading ? "Отправляем…" : "Отправить повторно"}</span>
       </button>
       <p className="auth-footer">Уже подтвердили почту? <Link href="/login">Войти</Link></p>
     </AuthShell>

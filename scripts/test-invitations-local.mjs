@@ -100,12 +100,17 @@ async function localPreflight() {
 }
 
 async function installApprovedMigrationInLocalWorkdir() {
-  const sourceMigration = join(repoRoot, "supabase", "migrations", "20261212120000_my_invitations_rpc.sql");
   const migrationDirectory = join(workdir, "supabase", "migrations");
   const testDirectory = join(workdir, "supabase", "tests", "database");
   await mkdir(migrationDirectory, { recursive: true });
   await mkdir(testDirectory, { recursive: true });
-  await copyFile(sourceMigration, join(migrationDirectory, "20261212120000_my_invitations_rpc.sql"));
+  for (const migrationName of [
+    "20261212120000_my_invitations_rpc.sql",
+    "20261214120000_create_favorites.sql",
+  ]) {
+    const sourceMigration = join(repoRoot, "supabase", "migrations", migrationName);
+    await copyFile(sourceMigration, join(migrationDirectory, migrationName));
+  }
   const sourceTests = join(repoRoot, "supabase", "tests", "database");
   for (const entry of await readdir(sourceTests, { withFileTypes: true })) {
     if (entry.isFile() && entry.name.endsWith(".sql")) {
@@ -116,7 +121,7 @@ async function installApprovedMigrationInLocalWorkdir() {
   run("npx", ["--no-install", "supabase", "migration", "up", "--local", "--workdir", workdir], {
     timeout: 120_000,
     inherit: true,
-    label: "применения локальной read-only RPC миграции",
+    label: "применения утверждённых миграций локального теста",
     failureMessage: "Не удалось применить миграцию к изолированному локальному стеку.",
   });
   run("npx", ["--no-install", "supabase", "test", "db", "--workdir", workdir], {

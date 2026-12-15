@@ -8,7 +8,7 @@ export default async function AccountPage({
 }) {
   const query = await searchParams;
   return (
-    <InvitationPage>
+    <InvitationPage className="radar-page--account">
       <AccountDashboard demoValue={query.demo} />
     </InvitationPage>
   );

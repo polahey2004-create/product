@@ -56,5 +56,7 @@ const SHORT_RUSSIAN_WORD_PATTERN = new RegExp(
 
 /** Adds non-breaking spaces after standalone short Russian words for display. */
 export function keepRussianShortWordsTogether(text: string): string {
-  return text.replace(SHORT_RUSSIAN_WORD_PATTERN, "$1\u00a0");
+  return text
+    .replace(/(ещё|еще)[\t \u00a0]+(раз)(?=$|[^\p{L}\p{N}])/giu, "$1\u00a0$2")
+    .replace(SHORT_RUSSIAN_WORD_PATTERN, "$1\u00a0");
 }

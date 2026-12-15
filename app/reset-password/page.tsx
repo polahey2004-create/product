@@ -42,7 +42,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <AuthShell backHref="/login">
+    <AuthShell backHref="/login" navTitle="Восстановление пароля" className="auth-content--reset">
       <AuthIllustration src="/auth/radar-lock.svg" alt="Защищённый замок" />
       <AuthHeading>Новый пароль</AuthHeading>
       <p className="auth-copy">Придумайте пароль и введите его ещё раз для подтверждения.</p>

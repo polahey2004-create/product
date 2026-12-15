@@ -9,13 +9,13 @@ import {
   AuthFooter,
   AuthMessage,
   AuthShell,
-  AuthHeading,
   AuthSubmit,
   PasswordField,
 } from "@/components/auth/auth-ui";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { validateAuthForm, type AuthErrors } from "@/lib/auth/validation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { DemoLogin } from "@/components/auth/demo-login";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -36,6 +36,9 @@ export default function LoginPage() {
     }
     if (params.get("error") === "confirmation") {
       setMessage("Не удалось подтвердить ссылку. Запросите новое письмо.");
+    }
+    if (params.get("error") === "session") {
+      setMessage("Не удалось проверить пользовательскую сессию. Войдите в аккаунт или повторите попытку.");
     }
   }, []);
 
@@ -63,9 +66,8 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthShell>
+    <AuthShell className="auth-content--login">
       <AuthBrand compact />
-      <AuthHeading>Войти</AuthHeading>
       <form className="auth-form" onSubmit={submit} noValidate>
         <AuthField
           id="login-email"
@@ -99,6 +101,7 @@ export default function LoginPage() {
       <AuthFooter>
         Нет аккаунта? <Link href="/register">Зарегистрироваться</Link>
       </AuthFooter>
+      <DemoLogin />
     </AuthShell>
   );
 }

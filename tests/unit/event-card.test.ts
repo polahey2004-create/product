@@ -35,6 +35,7 @@ test("карточка отображает название, категорию
   expect(html).toContain("Суббота, 19 декабря");
   expect(html).toContain("Коворкинг «Секция»");
   expect(html).toContain("@radar_test");
+  expect(html).toContain('src="/forum/avatar.svg"');
   expect(html).toContain("1/2");
   expect(html).toContain("Пойду!");
 });
@@ -83,4 +84,31 @@ test("карточка форматирует название и местопо
   expect(html).toContain("Вход У\u00a0парка");
   expect(longInvitation.title).toBe("ПРОБЕЖКА И КОФЕ В ПАРКЕ");
   expect(longInvitation.location).toBe("Вход У парка");
+});
+
+test("избранное доступно как отдельное действие и отражает состояние сохранения", () => {
+  const onToggleFavorite = () => undefined;
+  const unsaved = renderToStaticMarkup(
+    createElement(EventCard, {
+      invitation,
+      joined: false,
+      isFavorite: false,
+      onToggleParticipation: () => undefined,
+      onToggleFavorite,
+    }),
+  );
+  const saved = renderToStaticMarkup(
+    createElement(EventCard, {
+      invitation,
+      joined: false,
+      isFavorite: true,
+      onToggleParticipation: () => undefined,
+      onToggleFavorite,
+    }),
+  );
+
+  expect(unsaved).toContain('aria-label="Добавить в избранное: Вечер настольных игр"');
+  expect(unsaved).toContain('aria-pressed="false"');
+  expect(saved).toContain('aria-label="Убрать из избранного: Вечер настольных игр"');
+  expect(saved).toContain('aria-pressed="true"');
 });

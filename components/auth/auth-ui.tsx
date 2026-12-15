@@ -34,24 +34,30 @@ export function DemoStateNotice() {
 export function AuthShell({
   children,
   backHref,
-  backLabel = "Назад",
+  navTitle,
+  backLabel = "Вернуться на предыдущий экран",
   className = "",
 }: {
   children: ReactNode;
   backHref?: string;
+  navTitle?: string;
   backLabel?: string;
   className?: string;
 }) {
   return (
-    <main className="auth-page">
+    <main className={`auth-page${navTitle ? " auth-page--with-header" : ""}`}>
+      {navTitle ? (
+        <div className="auth-topbar">
+          {backHref ? (
+            <Link className="auth-topbar__back" href={backHref} aria-label={backLabel}>
+              <img src="/auth/back-arrow.svg" alt="" aria-hidden="true" />
+            </Link>
+          ) : <span aria-hidden="true" />}
+          <h1>{navTitle}</h1>
+          <span aria-hidden="true" />
+        </div>
+      ) : null}
       <section className={`auth-content ${className}`}>
-        {backHref ? (
-          <Link className="auth-back" href={backHref}>
-            {/* Figma back arrow; decorative beside visible label. */}
-            <img src="/auth/back-arrow.svg" alt="" aria-hidden="true" />
-            <span>{backLabel}</span>
-          </Link>
-        ) : null}
         <DemoStateNotice />
         {children}
       </section>
@@ -166,7 +172,7 @@ export function PasswordField({
           aria-label={visible ? "Скрыть пароль" : "Показать пароль"}
           aria-pressed={visible}
         >
-          <img src="/auth/password-visibility.svg" alt="" aria-hidden="true" />
+          <img src={visible ? "/auth/eye-open.svg" : "/auth/eye-closed.svg"} alt="" aria-hidden="true" width="24" height="24" />
         </button>
       </div>
       {hint ? <span className="auth-field__hint" id={hintId}>{hint}</span> : null}

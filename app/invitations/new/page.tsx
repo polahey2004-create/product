@@ -1,5 +1,5 @@
 import { InvitationFormScreen } from "@/components/invitations/invitation-form-screen";
-import { InvitationPage, PageLinks } from "@/components/invitations/page-ui";
+import { InvitationPage } from "@/components/invitations/page-ui";
 
 export default async function NewInvitationPage({
   searchParams,
@@ -8,8 +8,7 @@ export default async function NewInvitationPage({
 }) {
   const query = await searchParams;
   return (
-    <InvitationPage className="radar-page--form">
-      <PageLinks backHref="/" />
+    <InvitationPage className="radar-page--form radar-page--create">
       <InvitationFormScreen demoValue={query.demo} />
     </InvitationPage>
   );

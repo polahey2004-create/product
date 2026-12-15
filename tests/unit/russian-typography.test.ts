@@ -41,3 +41,8 @@ test("is safe to apply more than once", () => {
   const formatted = keepRussianShortWordsTogether("В парке и у реки");
   expect(keepRussianShortWordsTogether(formatted)).toBe(formatted);
 });
+
+test("keeps the semantic phrase ‘ещё раз’ together in either capitalization", () => {
+  expect(keepRussianShortWordsTogether("Отправить ещё раз")).toBe("Отправить ещё\u00a0раз");
+  expect(keepRussianShortWordsTogether("ОТПРАВИТЬ ЕЩЕ РАЗ")).toBe("ОТПРАВИТЬ ЕЩЕ\u00a0РАЗ");
+});

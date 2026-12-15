@@ -8,7 +8,6 @@ import {
   AuthFooter,
   AuthMessage,
   AuthShell,
-  AuthHeading,
   AuthSubmit,
   PasswordField,
 } from "@/components/auth/auth-ui";
@@ -64,8 +63,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthShell backHref="/login">
-      <AuthHeading>Регистрация</AuthHeading>
+    <AuthShell backHref="/login" navTitle="Регистрация" className="auth-content--register">
       <form className="auth-form" onSubmit={submit} noValidate>
         <AuthField
           id="register-username"

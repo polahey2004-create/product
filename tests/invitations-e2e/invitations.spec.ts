@@ -229,6 +229,82 @@ test("участие проходит ключевой сценарий и со�
   expect((feed as Array<{ invitation_id: string; participant_count: number }>).find((row) => row.invitation_id === invitationId)?.participant_count).toBe(0);
 });
 
+test("избранное сохраняется отдельно для аккаунта и не зависит от форума или участия", async ({ page }) => {
+  const { supabase: ownerClient } = await signInApi(owner);
+  const { supabase: attendeeClient } = await signInApi(attendee);
+  const title = uniqueTitle("Избранное локальный тест");
+  const invitationId = await createPublished(ownerClient, title, 2);
+
+  await signIn(page, attendee);
+  await page.goto("/");
+  const search = page.getByRole("searchbox", { name: "Поиск по названию или категории" });
+  await search.fill(title);
+  const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
+  const saveButton = card.getByRole("button", { name: `Добавить в избранное: ${title}` });
+  await expect(saveButton).toBeVisible();
+  await saveButton.evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+    button.click();
+  });
+  const removeButton = card.getByRole("button", { name: `Убрать из избранного: ${title}` });
+  await expect(removeButton).toHaveAttribute("aria-pressed", "true");
+
+  const saved = await attendeeClient.from("favorites").select("invitation_id", { count: "exact" }).eq("invitation_id", invitationId);
+  expect(saved.error).toBeNull();
+  expect(saved.count).toBe(1);
+  const participation = await attendeeClient.from("participations").select("invitation_id", { count: "exact" }).eq("invitation_id", invitationId);
+  expect(participation.error).toBeNull();
+  expect(participation.count).toBe(0);
+
+  await search.fill("запрос без совпадений для избранного");
+  await expect(page.getByRole("heading", { name: "Ничего не найдено" })).toBeVisible();
+  await page.goto("/favorites");
+  const favoriteCard = page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
+  await expect(favoriteCard).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) })).toBeVisible();
+
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Выйти" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await signIn(page, owner);
+  await page.goto("/favorites");
+  await expect(page.getByText("Пока ничего нет")).toBeVisible();
+
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Выйти" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await signIn(page, attendee);
+  await page.goto("/favorites");
+  const persistedCard = page.getByRole("article").filter({ has: page.getByRole("heading", { name: title }) });
+  await expect(persistedCard).toBeVisible();
+  await persistedCard.getByRole("button", { name: `Убрать из избранного: ${title}` }).click();
+  await expect(page.getByText("Пока ничего нет")).toBeVisible();
+
+  const removed = await attendeeClient.from("favorites").select("invitation_id", { count: "exact" }).eq("invitation_id", invitationId);
+  expect(removed.error).toBeNull();
+  expect(removed.count).toBe(0);
+  const noParticipation = await attendeeClient.from("participations").select("invitation_id", { count: "exact" }).eq("invitation_id", invitationId);
+  expect(noParticipation.error).toBeNull();
+  expect(noParticipation.count).toBe(0);
+  const deletedInvitation = await ownerClient.from("invitations").delete().eq("id", invitationId);
+  expect(deletedInvitation.error).toBeNull();
+
+  const cascadeTitle = uniqueTitle("Каскад избранного локальный тест");
+  const cascadeInvitationId = await createPublished(ownerClient, cascadeTitle, 2);
+  const savedForCascade = await attendeeClient.from("favorites").insert({ invitation_id: cascadeInvitationId });
+  expect(savedForCascade.error).toBeNull();
+  const cascadeDelete = await ownerClient.from("invitations").delete().eq("id", cascadeInvitationId);
+  expect(cascadeDelete.error).toBeNull();
+  const favoriteAfterCascade = await attendeeClient
+    .from("favorites")
+    .select("invitation_id", { count: "exact" })
+    .eq("invitation_id", cascadeInvitationId);
+  expect(favoriteAfterCascade.error).toBeNull();
+  expect(favoriteAfterCascade.count).toBe(0);
+});
+
 test("автор своей карточки не получает действие участия", async ({ page }) => {
   const { supabase: ownerClient } = await signInApi(owner);
   const title = uniqueTitle("Своё приглашение локальный тест");
