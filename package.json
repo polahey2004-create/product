@@ -17,7 +17,10 @@
     "test:kt2:e2e": "node scripts/test-invitations-local.mjs visual",
     "test:invitations:e2e": "node scripts/test-invitations-local.mjs integration",
     "capture:kt2:screens": "node scripts/test-invitations-local.mjs screenshots",
-    "build:local": "node scripts/test-invitations-local.mjs build"
+    "build:local": "node scripts/test-invitations-local.mjs build",
+    "eval:assistant:check": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --check-fixture",
+    "eval:assistant:preflight": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --preflight",
+    "eval:assistant": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --run"
   },
   "dependencies": {
     "next": "16.4.6",

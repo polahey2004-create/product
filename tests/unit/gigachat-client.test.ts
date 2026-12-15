@@ -1,5 +1,11 @@
+import { EventEmitter } from "node:events";
+import { X509Certificate } from "node:crypto";
+import { Agent, type request as httpsRequest } from "node:https";
+import { Readable } from "node:stream";
+import type { IncomingMessage } from "node:http";
 import { describe, expect, it, vi } from "vitest";
-import { GigaChatClient, GigaChatError } from "@/lib/assistant/gigachat";
+import { GIGACHAT_TRUSTED_ROOT_CA } from "@/lib/assistant/gigachat-ca";
+import { createGigaChatFetcher, GIGACHAT_MODEL_ID, GigaChatClient, GigaChatError } from "@/lib/assistant/gigachat";
 
 const NOW = Date.parse("2026-12-15T12:00:00+03:00");
 const AUTH_KEY = "fictional-authorization-key-for-tests";
@@ -71,6 +77,46 @@ describe("GigaChat client", () => {
       }),
       expect.objectContaining({ role: "user", content: JSON.stringify({ query: "йога для новичков", candidates: CANDIDATES }) }),
     ]);
+  });
+
+  it("checks OAuth and the selected model without sending a generation request", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(tokenResponse())
+      .mockResolvedValueOnce(Response.json({ data: [{ id: GIGACHAT_MODEL_ID }, { id: "GigaChat" }] }));
+    const client = makeClient(fetcher);
+
+    await expect(client.checkModelAvailability()).resolves.toEqual({
+      modelId: "GigaChat-2",
+      available: true,
+    });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(String(fetcher.mock.calls[0]?.[0])).toBe("https://ngw.devices.sberbank.ru:9443/api/v2/oauth");
+    expect(String(fetcher.mock.calls[1]?.[0])).toBe("https://api.giga.chat/v1/models");
+    expect(fetcher.mock.calls[1]?.[1]?.method).toBe("GET");
+    expect(fetcher.mock.calls.some(([url]) => String(url).includes("/chat/completions"))).toBe(false);
+  });
+
+  it("returns unavailable when the selected model is absent from the model catalog", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(tokenResponse())
+      .mockResolvedValueOnce(Response.json({ data: [{ id: "GigaChat" }] }));
+
+    await expect(makeClient(fetcher).checkModelAvailability()).resolves.toEqual({
+      modelId: "GigaChat-2",
+      available: false,
+    });
+  });
+
+  it("reports safe upstream HTTP status during preflight without reading its body", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(tokenResponse())
+      .mockResolvedValueOnce(new Response("private upstream body", { status: 405 }));
+
+    await expect(makeClient(fetcher).checkModelAvailability()).rejects.toMatchObject({
+      failure: "unavailable",
+      upstreamStatus: 405,
+      message: "GigaChat request failed",
+    });
   });
 
   it("reuses an unexpired access token for sequential completions", async () => {
@@ -168,6 +214,17 @@ describe("GigaChat client", () => {
     await expect(generation).rejects.toMatchObject({ failure: "timeout" });
   });
 
+  it("keeps a safe transport code for local diagnosis without exposing upstream details", async () => {
+    const networkError = Object.assign(new Error(`private detail: ${AUTH_KEY}`), { code: "ENOTFOUND" });
+    const fetcher = vi.fn<typeof fetch>().mockRejectedValue(networkError);
+
+    await expect(makeClient(fetcher).checkModelAvailability()).rejects.toMatchObject({
+      failure: "unavailable",
+      transportCode: "ENOTFOUND",
+      message: "GigaChat request failed",
+    });
+  });
+
   it("rejects malformed or oversized provider output", async () => {
     const malformed = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(tokenResponse())
@@ -180,5 +237,54 @@ describe("GigaChat client", () => {
       .mockResolvedValueOnce(new Response("x".repeat(24_001), { status: 200 }));
     await expect(makeClient(oversized).generateRecommendations("йога", CANDIDATES))
       .rejects.toMatchObject({ failure: "invalid_response" });
+  });
+});
+
+describe("GigaChat TLS transport", () => {
+  it("bundles the expected Russian Trusted Root CA", () => {
+    const certificate = new X509Certificate(GIGACHAT_TRUSTED_ROOT_CA);
+
+    expect(certificate.subject).toContain("CN=Russian Trusted Root CA");
+    expect(certificate.fingerprint256).toBe("D2:6D:2D:02:31:B7:C3:9F:92:CC:73:85:12:BA:54:10:35:19:E4:40:5D:68:B5:BD:70:3E:97:88:CA:8E:CF:31");
+  });
+
+  it("uses the bundled CA only for allowlisted hosts with TLS and hostname checks enabled", async () => {
+    const requestImpl = vi.fn((
+      _url: URL,
+      _options: Record<string, unknown>,
+      callback: (response: IncomingMessage) => void,
+    ) => {
+      const request = new EventEmitter() as EventEmitter & { end: ReturnType<typeof vi.fn> };
+      request.end = vi.fn(() => {
+        const response = Object.assign(Readable.from([Buffer.from('{"data":[]}')]), {
+          statusCode: 200,
+          statusMessage: "OK",
+          headers: { "content-type": "application/json" },
+        }) as IncomingMessage;
+        callback(response);
+      });
+      return request;
+    });
+    const fetcher = createGigaChatFetcher(requestImpl as unknown as typeof httpsRequest);
+
+    const response = await fetcher("https://api.giga.chat/v1/models", { method: "GET" });
+    expect(await response.json()).toEqual({ data: [] });
+
+    const options = requestImpl.mock.calls[0]?.[1];
+    expect(options?.servername).toBe("api.giga.chat");
+    expect(options?.rejectUnauthorized).toBe(true);
+    expect(options?.agent).toBeInstanceOf(Agent);
+    expect((options?.agent as Agent).options.ca).toBe(GIGACHAT_TRUSTED_ROOT_CA);
+  });
+
+  it("rejects URLs outside the exact official endpoint allowlist before networking", async () => {
+    const requestImpl = vi.fn();
+    const fetcher = createGigaChatFetcher(requestImpl as unknown as typeof httpsRequest);
+
+    await expect(fetcher("https://example.com/v1/models")).rejects.toThrow("Unsupported GigaChat endpoint");
+    await expect(fetcher("https://api.giga.chat/v1/models?redirect=https://example.com")).rejects.toThrow(
+      "Unsupported GigaChat endpoint",
+    );
+    expect(requestImpl).not.toHaveBeenCalled();
   });
 });
