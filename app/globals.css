@@ -2635,7 +2635,6 @@ label {
   --radius-favorites-card: 1.3125rem;
   --spacing-favorites-card: 1rem;
   --spacing-favorites-inline: 0.875rem;
-  --spacing-favorites-header-art-inset: 0.75rem;
   --size-favorites-empty-width: 20.875rem;
   --size-favorites-empty-height: 16rem;
   --radius-favorites-empty: 1.5rem;
@@ -2666,7 +2665,7 @@ label {
 }
 
 .radar-page--favorites .favorites-heading-row {
-  position: relative;
+  position: static;
   min-height: var(--size-favorites-empty-button-height);
   align-items: center;
   justify-content: flex-start;
@@ -2674,20 +2673,28 @@ label {
 }
 
 .radar-page--favorites .favorites-heading-row h1 {
+  position: relative;
+  z-index: 1;
   margin: 0;
+  margin-inline-start: calc(8.21cqw - var(--spacing-favorites-inline));
+  font-size: clamp(1.5rem, 9.453cqw, 2.375rem);
+  line-height: 1;
   text-transform: uppercase;
 }
 
 .radar-page--favorites .favorites-heading-art {
   position: absolute;
-  top: 50%;
-  right: calc(-1 * var(--spacing-favorites-header-art-inset));
-  width: 7.625rem;
-  height: 7.1875rem;
+  top: 21.0858cqw;
+  left: 69.9005cqw;
+  width: 37.7736cqw;
+  height: 31.4776cqw;
   object-fit: contain;
   pointer-events: none;
-  transform: translateY(-50%);
+  transform: rotate(-25.66deg);
+  transform-origin: top left;
 }
+
+.device-screen:has(.radar-page--favorites) { container-type: inline-size; }
 
 .radar-page--favorites .favorites-segment {
   flex: 0 0 auto;

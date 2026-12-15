@@ -150,7 +150,7 @@ export default function FavoritesPage() {
       <section className={`favorites-page${showEmptyState ? " favorites-page--empty" : ""}`} aria-labelledby="favorites-heading">
         <header className="favorites-heading-row">
           <h1 id="favorites-heading" className="type-heading text-title">Избранное</h1>
-          <Image className="favorites-heading-art" src="/favorites/heart.png" width={122} height={115} alt="" priority />
+          <Image className="favorites-heading-art" src="/favorites/heart.png" width={1374} height={1145} alt="" priority />
         </header>
         <div className="favorites-segment" role="group" aria-label="Тип мероприятий">
           <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>Все</button>
