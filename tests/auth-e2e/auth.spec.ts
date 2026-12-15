@@ -154,6 +154,46 @@ test("экраны авторизации адаптивны на 375, 768 и 14
   }
 });
 
+test("регистрация сохраняет одинаковые поля и показывает действия без прокрутки на дисплее 402 × 874", async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 874 });
+  await page.goto("/register");
+
+  const layout = await page.evaluate(() => {
+    const screen = document.querySelector(".device-screen")!;
+    const controls = [...document.querySelectorAll<HTMLInputElement>(".auth-content--register .auth-input")]
+      .map((input) => {
+        const bounds = input.getBoundingClientRect();
+        return { width: bounds.width, height: bounds.height };
+      });
+    const submit = document.querySelector<HTMLButtonElement>(".auth-content--register .auth-submit")!;
+    const footer = document.querySelector<HTMLElement>(".auth-content--register .auth-footer")!;
+    return {
+      controls,
+      submitBottom: submit.getBoundingClientRect().bottom,
+      footerBottom: footer.getBoundingClientRect().bottom,
+      viewportBottom: screen.getBoundingClientRect().bottom,
+      scrollHeight: screen.scrollHeight,
+      clientHeight: screen.clientHeight,
+    };
+  });
+
+  expect(layout.controls).toHaveLength(4);
+  expect(new Set(layout.controls.map(({ width }) => width)).size).toBe(1);
+  expect(new Set(layout.controls.map(({ height }) => height)).size).toBe(1);
+  expect(layout.controls[0].height).toBe(46);
+  expect(layout.submitBottom).toBeLessThanOrEqual(layout.viewportBottom);
+  expect(layout.footerBottom).toBeLessThanOrEqual(layout.viewportBottom);
+  expect(layout.scrollHeight).toBeLessThanOrEqual(layout.clientHeight);
+});
+
+test("основной блок восстановления пароля поднят под статус-бар", async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 874 });
+  await page.goto("/forgot-password");
+  const top = await page.locator(".auth-content--forgot").evaluate((element) => element.getBoundingClientRect().top);
+  expect(top).toBeLessThan(210);
+  await expect(page.getByRole("heading", { name: "Забыли пароль?" })).toBeVisible();
+});
+
 test("демо-состояние помечено и не создаёт сессию; пароль можно показать и скрыть", async ({ page }) => {
   await page.goto("/login?demo=success");
   await expect(page.getByRole("note")).toContainText("только визуальный пример");
@@ -163,6 +203,37 @@ test("демо-состояние помечено и не создаёт сес
   await expect(password).toHaveAttribute("type", "text");
   await page.getByRole("button", { name: "Скрыть пароль" }).click();
   await expect(password).toHaveAttribute("type", "password");
+  const authItems = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes("auth-token")));
+  expect(authItems).toEqual([]);
+});
+
+test("оболочка не закрывает экран входа и демонстрационный вход безопасно отключён по умолчанию", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.goto("/login");
+
+  await expect(page.locator(".device-frame-artwork")).toBeVisible();
+  await expect(page.locator(".device-status")).toBeVisible();
+  await expect(page.locator(".device-status__island")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "РАДАР" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Демонстрационный вход" })).toBeVisible();
+
+  const shellHitTest = await page.locator(".auth-brand").evaluate((brand) => {
+    const bounds = brand.getBoundingClientRect();
+    const hit = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
+    return {
+      targetIsAppContent: Boolean(hit?.closest(".auth-brand")),
+      artworkPointerEvents: getComputedStyle(document.querySelector(".device-frame-artwork")!).pointerEvents,
+      hasMetalOverlayRect: Boolean(document.querySelector('.device-frame-artwork rect[fill="url(#deviceTitanium)"]')),
+    };
+  });
+  expect(shellHitTest).toEqual({
+    targetIsAppContent: true,
+    artworkPointerEvents: "none",
+    hasMetalOverlayRect: false,
+  });
+
+  await page.getByRole("button", { name: "Автор" }).click();
+  await expect(page.getByText("Демонстрационный вход сейчас недоступен.", { exact: false })).toBeVisible();
   const authItems = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes("auth-token")));
   expect(authItems).toEqual([]);
 });

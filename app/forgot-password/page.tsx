@@ -45,7 +45,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <AuthShell backHref="/login">
+    <AuthShell backHref="/login" navTitle="Восстановление пароля" className="auth-content--forgot">
       <AuthIllustration src="/auth/radar-key.svg" alt="Ключ для восстановления доступа" />
       <AuthHeading>Забыли пароль?</AuthHeading>
       <p className="auth-copy">Укажите электронную почту — отправим ссылку для создания нового пароля.</p>
