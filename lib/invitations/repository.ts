@@ -1,5 +1,6 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
+import { formatMoscowCompactEventDate, formatMoscowEventDateTime } from "./event-time";
 import type {
   ForumSnapshot,
   Invitation,
@@ -11,25 +12,11 @@ import type {
 } from "./types";
 
 function displayDate(value: string) {
-  const date = new Date(value);
-  return new Intl.DateTimeFormat("ru-RU", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
+  return formatMoscowEventDateTime(value);
 }
 
 function compactDate(value: string) {
-  return new Intl.DateTimeFormat("ru-RU", {
-    weekday: "short",
-    day: "2-digit",
-    month: "short",
-  })
-    .format(new Date(value))
-    .replaceAll(".", "")
-    .toLocaleUpperCase("ru-RU");
+  return formatMoscowCompactEventDate(value);
 }
 
 function mapFeedRow(row: InvitationFeedRow): Invitation {

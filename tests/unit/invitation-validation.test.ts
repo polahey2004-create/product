@@ -5,6 +5,13 @@ import {
   validateInvitationForm,
   type InvitationFormValues,
 } from "@/lib/invitations/validation";
+import {
+  formatMoscowCompactEventDate,
+  formatMoscowEventDateTime,
+  instantFromMoscowDateTimeInput,
+  moscowDateTimeInputFromInstant,
+} from "@/lib/invitations/event-time";
+import { getCalendarMonth, shiftCalendarMonth } from "@/lib/invitations/calendar";
 
 const validValues: InvitationFormValues = {
   title: "Тестовая встреча Радара",
@@ -31,7 +38,7 @@ describe("invitation form validation", () => {
     }
   });
 
-  it("converts the event date to ISO and trims only submitted values", () => {
+  it("converts Moscow wall-clock time to the same instant regardless of browser timezone", () => {
     const input = toInvitationInput({
       ...validValues,
       title: "  Тестовое событие  ",
@@ -47,15 +54,15 @@ describe("invitation form validation", () => {
       maxParticipants: 3,
       status: "published",
     });
-    expect(Number.isNaN(Date.parse(input.eventAt))).toBe(false);
+    expect(input.eventAt).toBe("2027-01-15T15:30:00.000Z");
   });
 
-  it("prepares an existing invitation for editing in local time", () => {
+  it("prepares existing timestamps in Europe/Moscow and round-trips the saved time", () => {
     const values = invitationValuesFromRecord({
       title: "Тестовая встреча",
       description: null,
       category: "Тест",
-      eventAt: "2027-01-15T18:30:00.000Z",
+      eventAt: "2027-01-15T15:30:00.000Z",
       location: "Тестовая точка",
       maxParticipants: 2,
     });
@@ -66,6 +73,31 @@ describe("invitation form validation", () => {
       location: "Тестовая точка",
       maxParticipants: "2",
     });
-    expect(Date.parse(values.eventAt)).toBe(Date.parse("2027-01-15T18:30:00.000Z"));
+    expect(values.eventAt).toBe("2027-01-15T18:30");
+    expect(toInvitationInput(values, "published").eventAt).toBe("2027-01-15T15:30:00.000Z");
+  });
+
+  it("keeps cards and assistant on the same Moscow date and time", () => {
+    const instant = "2027-01-15T15:30:00.000Z";
+    expect(formatMoscowEventDateTime(instant)).toContain("18:30");
+    expect(formatMoscowCompactEventDate(instant)).toContain("15 ЯНВ");
+    expect(moscowDateTimeInputFromInstant(instant)).toBe("2027-01-15T18:30");
+  });
+
+  it("rejects invalid calendar dates and out-of-range time values", () => {
+    expect(instantFromMoscowDateTimeInput("2027-02-29T18:30")).toBeNull();
+    expect(instantFromMoscowDateTimeInput("2027-01-15T24:00")).toBeNull();
+    expect(instantFromMoscowDateTimeInput("2027-01-15T18:60")).toBeNull();
+  });
+
+  it("builds month grids with correct leap days and Monday-first offsets", () => {
+    expect(getCalendarMonth("2024-02")).toMatchObject({ dayCount: 29, offsetFromMonday: 3 });
+    expect(getCalendarMonth("2027-02")).toMatchObject({ dayCount: 28, offsetFromMonday: 0 });
+    expect(getCalendarMonth("2026-10")).toMatchObject({ dayCount: 31, offsetFromMonday: 3 });
+  });
+
+  it("moves calendar months across year boundaries", () => {
+    expect(shiftCalendarMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftCalendarMonth("2027-01", -1)).toBe("2026-12");
   });
 });

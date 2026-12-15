@@ -1,5 +1,5 @@
 import { InvitationFormScreen } from "@/components/invitations/invitation-form-screen";
-import { InvitationPage, PageLinks } from "@/components/invitations/page-ui";
+import { InvitationPage } from "@/components/invitations/page-ui";
 
 export default async function EditInvitationPage({
   params,
@@ -10,8 +10,7 @@ export default async function EditInvitationPage({
 }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   return (
-    <InvitationPage className="radar-page--form">
-      <PageLinks backHref={`/invitations/${encodeURIComponent(id)}`} backLabel="К приглашению" />
+    <InvitationPage className="radar-page--create">
       <InvitationFormScreen id={id} edit demoValue={query.demo} />
     </InvitationPage>
   );

@@ -1777,6 +1777,9 @@ label {
   -webkit-backdrop-filter: blur(var(--blur-segment-control-glass));
   color: var(--color-white);
   font-size: 0.75rem;
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
 }
 
 .radar-create__datetime-control svg,
@@ -1799,19 +1802,41 @@ label {
   white-space: nowrap;
 }
 
-.radar-create__datetime-control input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-  opacity: 0;
-}
-
-.radar-create__datetime-control:focus-within {
+.radar-create__datetime-control:focus-visible {
   outline: var(--size-auth-focus-ring) solid var(--theme-accent);
   outline-offset: var(--size-auth-focus-offset);
 }
+
+.event-date-time-picker { display: grid; min-width: 0; gap: var(--spacing-card-gap); }
+.event-date-time-picker__panel { display: grid; min-width: 0; gap: 0.625rem; padding: 0.75rem; border: 1px solid var(--color-forum-outline); border-radius: var(--radius-card); background: rgb(25 23 23 / 96%); box-shadow: var(--shadow-card); }
+.event-date-time-picker__tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem; padding: 0.25rem; border: 1px solid rgb(255 255 255 / 12%); border-radius: var(--radius-pill); background: var(--color-segment-control-surface); }
+.event-date-time-picker__tabs button { min-height: 2rem; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-secondary); font: 600 0.75rem/1 var(--font-body); }
+.event-date-time-picker__tabs button[aria-selected="true"] { background: var(--theme-accent); color: var(--color-black); }
+.event-date-time-picker__calendar-scroll { max-height: 15rem; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: var(--color-extra-gray) transparent; }
+.event-date-time-picker__month { padding: 0.25rem 0.125rem 1rem; }
+.event-date-time-picker__month + .event-date-time-picker__month { margin-top: 0.75rem; }
+.event-date-time-picker__month h3 { margin: 0 0 0.625rem; color: var(--color-white); font-size: 0.8125rem; font-weight: 700; text-align: center; text-transform: lowercase; }
+.event-date-time-picker__weekdays, .event-date-time-picker__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
+.event-date-time-picker__weekdays { margin-bottom: 0.25rem; color: var(--color-secondary); font-size: 0.625rem; text-transform: lowercase; }
+.event-date-time-picker__weekdays span { padding-block: 0.25rem; }
+.event-date-time-picker__days { row-gap: 0.125rem; }
+.event-date-time-picker__days button { width: min(100%, 2rem); aspect-ratio: 1; border: 0; border-radius: 0.625rem; background: transparent; color: var(--color-white); font: 400 0.75rem/1 var(--font-body); }
+.event-date-time-picker__days button.is-weekend { color: var(--theme-accent); }
+.event-date-time-picker__days button.is-selected { background: var(--theme-accent); color: var(--color-black); }
+.event-date-time-picker__days button:focus-visible, .event-date-time-picker__wheel:focus-visible { outline: var(--size-auth-focus-ring) solid var(--theme-accent); outline-offset: 1px; }
+.event-date-time-picker__wheels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.event-date-time-picker__wheel-wrap { position: relative; display: grid; min-width: 0; gap: 0.375rem; }
+.event-date-time-picker__wheel-label { color: var(--color-secondary); font-size: 0.6875rem; text-align: center; }
+.event-date-time-picker__wheel-wrap::after { position: absolute; top: calc(0.875rem + 0.375rem + 3.375rem); right: 0; left: 0; height: 2.25rem; border-block: 1px solid rgb(255 255 255 / 24%); border-radius: 0.5rem; content: ""; pointer-events: none; }
+.event-date-time-picker__wheel { box-sizing: border-box; display: grid; height: 9rem; padding-block: 3.375rem; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; }
+.event-date-time-picker__wheel::-webkit-scrollbar { display: none; }
+.event-date-time-picker__wheel button { height: 2.25rem; flex: 0 0 2.25rem; scroll-snap-align: center; border: 0; background: transparent; color: var(--color-white); font: 400 1rem/2.25rem var(--font-body); opacity: max(0.24, calc(1 - var(--time-distance) * 0.22)); }
+.event-date-time-picker__wheel button.is-selected { color: var(--theme-accent); font-weight: 700; opacity: 1; }
+.event-date-time-picker__actions { display: flex; justify-content: flex-end; gap: 0.5rem; padding-top: 0.25rem; }
+.event-date-time-picker__actions button { min-width: 5.5rem; min-height: 2rem; border: 1px solid rgb(255 255 255 / 16%); border-radius: var(--radius-pill); background: var(--color-segment-control-surface); color: var(--color-white); font: 600 0.6875rem/1 var(--font-body); }
+.event-date-time-picker__actions .event-date-time-picker__confirm { border-color: transparent; background: var(--theme-accent); color: var(--color-black); }
+.event-date-time-picker__actions button:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
+.radar-create__draft-action { display: flex; justify-content: center; padding-top: 0.25rem; }
 
 .radar-create__place-mode {
   box-sizing: border-box;

@@ -1,4 +1,5 @@
 import type { InvitationInput, InvitationStatus } from "./types";
+import { instantFromMoscowDateTimeInput, moscowDateTimeInputFromInstant } from "./event-time";
 
 export type InvitationFieldErrors = Partial<
   Record<"title" | "category" | "eventAt" | "location" | "maxParticipants", string>
@@ -20,7 +21,7 @@ export function validateInvitationForm(
   if (!values.title.trim()) errors.title = "Укажите название мероприятия.";
   if (!values.category.trim()) errors.category = "Укажите категорию.";
   if (!values.location.trim()) errors.location = "Укажите место встречи.";
-  if (!values.eventAt || Number.isNaN(Date.parse(values.eventAt))) {
+  if (!instantFromMoscowDateTimeInput(values.eventAt)) {
     errors.eventAt = "Укажите корректные дату и время.";
   }
 
@@ -35,11 +36,13 @@ export function toInvitationInput(
   values: InvitationFormValues,
   status: InvitationStatus,
 ): InvitationInput {
+  const eventAt = instantFromMoscowDateTimeInput(values.eventAt);
+  if (!eventAt) throw new RangeError("Укажите корректные дату и время мероприятия.");
   return {
     title: values.title.trim(),
     description: values.description.trim() || null,
     category: values.category.trim(),
-    eventAt: new Date(values.eventAt).toISOString(),
+    eventAt,
     location: values.location.trim(),
     maxParticipants: Number(values.maxParticipants),
     status,
@@ -54,14 +57,11 @@ export function invitationValuesFromRecord(record: {
   location: string;
   maxParticipants: number;
 }): InvitationFormValues {
-  const localDate = new Date(record.eventAt);
-  const pad = (part: number) => String(part).padStart(2, "0");
-  const localValue = `${localDate.getFullYear()}-${pad(localDate.getMonth() + 1)}-${pad(localDate.getDate())}T${pad(localDate.getHours())}:${pad(localDate.getMinutes())}`;
   return {
     title: record.title,
     description: record.description ?? "",
     category: record.category,
-    eventAt: localValue,
+    eventAt: moscowDateTimeInputFromInstant(record.eventAt),
     location: record.location,
     maxParticipants: String(record.maxParticipants),
   };
