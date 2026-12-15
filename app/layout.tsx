@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { ThemeProvider } from "@/components/theme-provider";
+import { AppShell } from "@/components/app-shell";
 
 const inter = localFont({
   src: "./fonts/InterVariable.woff2",
@@ -10,8 +12,8 @@ const inter = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Учебный продукт",
-  description: "Курс технической грамотности",
+  title: "Радар — найди компанию на мероприятие",
+  description: "Найди компанию на мероприятие по общим интересам.",
 };
 export default function RootLayout({
   children,
@@ -20,7 +22,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ru" className={inter.variable}>
-      <body>{children}</body>
+      <body><ThemeProvider><AppShell>{children}</AppShell></ThemeProvider></body>
     </html>
   );
 }
