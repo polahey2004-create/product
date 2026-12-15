@@ -4,7 +4,7 @@ import type { IncomingMessage } from "node:http";
 import { Readable } from "node:stream";
 import { GIGACHAT_TRUSTED_ROOT_CA } from "./gigachat-ca.ts";
 import { ASSISTANT_SYSTEM_PROMPT } from "./prompt.ts";
-import type { AssistantCandidate } from "@/lib/assistant/core";
+import type { AssistantCandidate, AssistantConversationMessage } from "@/lib/assistant/core";
 
 const AUTH_URL = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth";
 const CHAT_URL = "https://api.giga.chat/v1/chat/completions";
@@ -282,7 +282,7 @@ export class GigaChatClient {
     }
   }
 
-  private async sendCompletion(accessToken: string, query: string, candidates: AssistantCandidate[]) {
+  private async sendCompletion(accessToken: string, query: string, candidates: AssistantCandidate[], history: AssistantConversationMessage[]) {
     return this.request(CHAT_URL, {
       method: "POST",
       headers: {
@@ -295,7 +295,7 @@ export class GigaChatClient {
         ...GIGACHAT_MODEL_SETTINGS,
         messages: [
           { role: "system", content: ASSISTANT_SYSTEM_PROMPT },
-          { role: "user", content: JSON.stringify({ query, candidates }) },
+          { role: "user", content: JSON.stringify({ query, conversation_history: history, candidates }) },
         ],
       }),
     }, CHAT_TIMEOUT_MS);
@@ -339,14 +339,14 @@ export class GigaChatClient {
     return { modelId: GIGACHAT_MODEL_ID, available };
   }
 
-  async generateRecommendations(query: string, candidates: AssistantCandidate[]): Promise<unknown> {
+  async generateRecommendations(query: string, candidates: AssistantCandidate[], history: AssistantConversationMessage[] = []): Promise<unknown> {
     let token = await this.getAccessToken();
-    let response = await this.sendCompletion(token.value, query, candidates);
+    let response = await this.sendCompletion(token.value, query, candidates, history);
 
     if (response.status === 401) {
       if (this.accessToken?.value === token.value) this.accessToken = undefined;
       token = await this.getAccessToken();
-      response = await this.sendCompletion(token.value, query, candidates);
+      response = await this.sendCompletion(token.value, query, candidates, history);
       if (response.status === 401) throw new GigaChatError("unauthorized", undefined, undefined, 401);
     }
 
@@ -384,7 +384,7 @@ export class GigaChatClient {
 
 let defaultClient: GigaChatClient | undefined;
 
-export function generateGigaChatRecommendations(query: string, candidates: AssistantCandidate[]) {
+export function generateGigaChatRecommendations(query: string, candidates: AssistantCandidate[], history: AssistantConversationMessage[] = []) {
   defaultClient ??= new GigaChatClient();
-  return defaultClient.generateRecommendations(query, candidates);
+  return defaultClient.generateRecommendations(query, candidates, history);
 }

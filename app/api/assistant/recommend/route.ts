@@ -3,8 +3,12 @@ import { createClient } from "@supabase/supabase-js";
 import {
   AssistantFeedLimitError,
   AssistantOutputError,
+  MAX_ASSISTANT_EXCLUDED_EVENT_IDS,
+  MAX_ASSISTANT_HISTORY_CHARACTERS,
+  MAX_ASSISTANT_HISTORY_MESSAGES,
   MAX_ASSISTANT_QUERY_CHARACTERS,
   buildAssistantResult,
+  sanitizeAssistantHistory,
   sanitizePersonalText,
 } from "@/lib/assistant/core";
 import { generateGigaChatRecommendations, GigaChatError } from "@/lib/assistant/gigachat";
@@ -18,7 +22,7 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_BODY_BYTES = 4_096;
+const MAX_BODY_BYTES = 8_192;
 const NO_STORE = { "Cache-Control": "no-store", Vary: "Authorization" };
 
 class InvitationFeedError extends Error {
@@ -75,11 +79,16 @@ function bearerToken(request: Request) {
   return match[1]!;
 }
 
-function isRequestBody(value: unknown): value is { query: string } {
+function isRequestBody(value: unknown): value is { query: string; history?: unknown; exclude_ids?: unknown } {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const record = value as Record<string, unknown>;
-  return Object.keys(record).length === 1 && typeof record.query === "string";
+  const keys = Object.keys(record).sort();
+  return typeof record.query === "string"
+    && keys.every((key) => key === "query" || key === "history" || key === "exclude_ids")
+    && keys.includes("query");
 }
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function safeStage(stage: string) {
   console.error("[assistant.recommend] request failed", { stage });
@@ -101,19 +110,22 @@ function errorResponse(error: unknown) {
   }
   if (error instanceof AssistantOutputError) {
     safeStage("model_output_validation");
-    return jsonError("assistant_unavailable", "Не удалось подготовить рекомендации. Попробуйте ещё раз.", 502);
+    return jsonError("model_output_invalid", "Не удалось проверить ответ помощника. Попробуйте ещё раз.", 502);
   }
   if (error instanceof InvitationFeedError) {
     safeStage("invitation_feed");
-    return jsonError("assistant_unavailable", "Не удалось загрузить мероприятия. Попробуйте позже.", 503);
+    return jsonError("event_feed_unavailable", "Не удалось получить актуальные мероприятия. Попробуйте позже.", 503);
   }
   if (error instanceof GigaChatError) {
     safeStage(`provider_${error.failure}`);
+    if (error.failure === "invalid_response") {
+      return jsonError("model_output_invalid", "Не удалось проверить ответ помощника. Попробуйте ещё раз.", 502);
+    }
     if (error.failure === "timeout") {
       return jsonError("assistant_timeout", "Помощник не ответил вовремя. Попробуйте ещё раз.", 504);
     }
     const retryAfter = error.retryAfterSeconds ?? 5;
-    return jsonError("assistant_unavailable", "Не удалось подготовить рекомендации. Попробуйте позже.", 503, {
+    return jsonError("assistant_provider_unavailable", "Нейросеть временно недоступна. Попробуйте позже.", 503, {
       "Retry-After": String(retryAfter),
     });
   }
@@ -182,7 +194,25 @@ export async function POST(request: Request) {
   }
 
   const safeQuery = sanitizePersonalText(parsedBody.query, MAX_ASSISTANT_QUERY_CHARACTERS);
-  const requestHash = createHash("sha256").update(safeQuery.toLocaleLowerCase("ru-RU")).digest("hex");
+  let safeHistory;
+  try {
+    safeHistory = sanitizeAssistantHistory("history" in parsedBody ? parsedBody.history : []);
+    if (safeHistory.length > MAX_ASSISTANT_HISTORY_MESSAGES
+      || safeHistory.reduce((total, turn) => total + Array.from(turn.content).length, 0) > MAX_ASSISTANT_HISTORY_CHARACTERS) {
+      return jsonError("invalid_request", "История диалога превышает допустимый размер.", 400);
+    }
+  } catch {
+    return jsonError("invalid_request", "Проверь формат истории диалога.", 400);
+  }
+  const rawExcludedIds = "exclude_ids" in parsedBody ? parsedBody.exclude_ids : [];
+  if (!Array.isArray(rawExcludedIds) || rawExcludedIds.length > MAX_ASSISTANT_EXCLUDED_EVENT_IDS
+    || rawExcludedIds.some((id) => typeof id !== "string" || !UUID_PATTERN.test(id))) {
+    return jsonError("invalid_request", "Список ранее показанных мероприятий некорректен.", 400);
+  }
+  const excludedIds = [...new Set(rawExcludedIds as string[])];
+  const requestHash = createHash("sha256")
+    .update(JSON.stringify({ query: safeQuery.toLocaleLowerCase("ru-RU"), history: safeHistory, excludedIds }))
+    .digest("hex");
   const requestKey = `${userId}:${requestHash}`;
 
   try {
@@ -197,7 +227,9 @@ export async function POST(request: Request) {
       const { data, error } = await supabase.rpc("get_invitation_feed");
       if (error || !Array.isArray(data)) throw new InvitationFeedError();
 
-      return buildAssistantResult(parsedBody.query, data, generateGigaChatRecommendations);
+      return buildAssistantResult(parsedBody.query, data, generateGigaChatRecommendations, Date.now(), safeHistory, {
+        excludedEventIds: excludedIds,
+      });
     });
     return Response.json(result, { headers: NO_STORE });
   } catch (error) {

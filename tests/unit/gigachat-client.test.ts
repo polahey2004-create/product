@@ -73,9 +73,9 @@ describe("GigaChat client", () => {
     expect(body.messages).toEqual([
       expect.objectContaining({
         role: "system",
-        content: expect.stringContaining("Не придумывай"),
+        content: expect.stringContaining("Не генерируй пользовательский текст"),
       }),
-      expect.objectContaining({ role: "user", content: JSON.stringify({ query: "йога для новичков", candidates: CANDIDATES }) }),
+      expect.objectContaining({ role: "user", content: JSON.stringify({ query: "йога для новичков", conversation_history: [], candidates: CANDIDATES }) }),
     ]);
   });
 
@@ -94,6 +94,26 @@ describe("GigaChat client", () => {
     expect(String(fetcher.mock.calls[1]?.[0])).toBe("https://api.giga.chat/v1/models");
     expect(fetcher.mock.calls[1]?.[1]?.method).toBe("GET");
     expect(fetcher.mock.calls.some(([url]) => String(url).includes("/chat/completions"))).toBe(false);
+  });
+
+  it("includes only the bounded role-tagged conversation context in the user payload", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(tokenResponse())
+      .mockResolvedValueOnce(completionResponse());
+    const client = makeClient(fetcher);
+    const history = [
+      { role: "user" as const, content: "Хочу на свидание" },
+      { role: "assistant" as const, content: "Тебе ближе прогулка или активный отдых?" },
+    ];
+
+    await client.generateRecommendations("Что-то романтичное", CANDIDATES, history);
+
+    const requestBody = JSON.parse(String(fetcher.mock.calls[1]?.[1]?.body)) as { messages: Array<{ content: string }> };
+    expect(requestBody.messages[1]?.content).toBe(JSON.stringify({
+      query: "Что-то романтичное",
+      conversation_history: history,
+      candidates: CANDIDATES,
+    }));
   });
 
   it("returns unavailable when the selected model is absent from the model catalog", async () => {
