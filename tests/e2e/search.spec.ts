@@ -139,3 +139,50 @@ test("главная страница не переполняет экран н�
       .toBe(0);
   }
 });
+
+test("главный экран повторяет геометрию авторского форума и навигации", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.goto("/?demo=success");
+
+  const geometry = await page.evaluate(() => {
+    const display = document.querySelector(".device-display")!.getBoundingClientRect();
+    const box = (selector: string) => {
+      const rect = document.querySelector(selector)!.getBoundingClientRect();
+      return { x: rect.x - display.x, y: rect.y - display.y, width: rect.width, height: rect.height };
+    };
+    const create = document.querySelector<HTMLAnchorElement>(".forum-action--create")!;
+    const navArtwork = [...document.querySelectorAll<HTMLImageElement>(".bottom-nav__artwork")];
+    return {
+      display: { width: display.width, height: display.height },
+      search: box(".forum-search-field"),
+      segment: box(".forum-segment"),
+      actions: box(".forum-actions"),
+      feed: box(".forum-feed"),
+      navigation: box(".bottom-nav"),
+      createText: create.innerText,
+      createImage: create.querySelector("img")?.getAttribute("src"),
+      artwork: navArtwork.map((image) => ({ width: image.getBoundingClientRect().width, height: image.getBoundingClientRect().height })),
+      feedBackground: getComputedStyle(document.querySelector(".forum-feed")!).backgroundColor,
+      feedRadius: getComputedStyle(document.querySelector(".forum-feed")!).borderTopLeftRadius,
+    };
+  });
+
+  expect(geometry.display).toEqual({ width: 402, height: 874 });
+  expect(geometry.search.x).toBeCloseTo(18, 0);
+  expect(geometry.search.y).toBeCloseTo(71, 0);
+  expect(geometry.search.width).toBeCloseTo(366, 0);
+  expect(geometry.search.height).toBeCloseTo(40, 0);
+  expect(geometry.segment.y).toBeCloseTo(121, 0);
+  expect(geometry.segment.height).toBeCloseTo(42, 0);
+  expect(geometry.actions.y).toBeCloseTo(173, 0);
+  expect(geometry.actions.height).toBeCloseTo(33, 0);
+  expect(geometry.feed.y).toBeCloseTo(232, 0);
+  expect(geometry.feed.width).toBeCloseTo(402, 0);
+  expect(geometry.feedBackground).toBe("rgb(46, 46, 46)");
+  expect(geometry.feedRadius).toBe("25px");
+  expect(geometry.navigation.width).toBeCloseTo(365, 0);
+  expect(geometry.navigation.height).toBeCloseTo(59, 0);
+  expect(geometry.createText).toBe("");
+  expect(geometry.createImage).toBe("/forum/create-event-lime.svg");
+  expect(geometry.artwork).toEqual(Array.from({ length: 4 }, () => ({ width: 58, height: 40 })));
+});

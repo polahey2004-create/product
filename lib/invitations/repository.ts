@@ -135,11 +135,39 @@ async function getOwnedIds(): Promise<string[]> {
   return [...new Set(((data ?? []) as unknown as MyInvitationRow[]).map((row) => row.invitation_id))];
 }
 
+async function getFavoriteIds(): Promise<string[]> {
+  const { data, error } = await getSupabaseBrowserClient()
+    .from("favorites")
+    .select("invitation_id");
+  if (error) throwDataError(error);
+  return [...new Set((data ?? []).map((row) => row.invitation_id as string))];
+}
+
 export async function getForumSnapshot(): Promise<ForumSnapshot> {
   const [invitations, profile] = await Promise.all([getFeed(), getCurrentProfile()]);
-  const joinedIds = profile ? await getJoinedIds() : [];
-  const ownedIds: string[] = profile ? await getOwnedIds().catch((): string[] => []) : [];
-  return { invitations, joinedIds, profile, ownedIds };
+  const [joinedIds, favoriteIds, ownedIds] = profile
+    ? await Promise.all([
+        getJoinedIds(),
+        getFavoriteIds(),
+        getOwnedIds().catch((): string[] => []),
+      ])
+    : [[], [], []];
+  return { invitations, joinedIds, favoriteIds, profile, ownedIds };
+}
+
+export async function addFavorite(invitationId: string) {
+  const { error } = await getSupabaseBrowserClient()
+    .from("favorites")
+    .insert({ invitation_id: invitationId });
+  if (error && error.code !== "23505") throwDataError(error);
+}
+
+export async function removeFavorite(invitationId: string) {
+  const { error } = await getSupabaseBrowserClient()
+    .from("favorites")
+    .delete()
+    .eq("invitation_id", invitationId);
+  if (error) throwDataError(error);
 }
 
 export async function getInvitation(id: string) {

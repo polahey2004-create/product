@@ -38,6 +38,7 @@ export interface InvitationProfile {
 export interface ForumSnapshot {
   invitations: Invitation[];
   joinedIds: string[];
+  favoriteIds: string[];
   profile: InvitationProfile | null;
   ownedIds: string[];
 }

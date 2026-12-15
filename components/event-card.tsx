@@ -1,22 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { Invitation } from "@/lib/invitations/types";
 import { keepRussianShortWordsTogether } from "@/lib/russian-typography";
-
-function ProfileIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="invitation-card__avatar"
-      viewBox="0 0 40 40"
-      fill="none"
-    >
-      <circle cx="20" cy="20" r="18" stroke="currentColor" />
-      <circle cx="20" cy="14" r="6" fill="currentColor" />
-      <path d="M8 32c1.7-5.3 6.3-8 12-8s10.3 2.7 12 8" fill="currentColor" />
-    </svg>
-  );
-}
 
 function ParticipantIcon() {
   return (
@@ -51,14 +37,26 @@ export function EventCard({
   onToggleParticipation,
   busy = false,
   demo = false,
+  showParticipation = true,
+  showFavoriteInDemo = false,
+  favoriteDisabled = false,
   onDelete,
+  isFavorite = false,
+  favoriteBusy = false,
+  onToggleFavorite,
 }: {
   invitation: Invitation;
   joined: boolean;
   onToggleParticipation: (invitationId: string) => void | Promise<void>;
   busy?: boolean;
   demo?: boolean;
+  showParticipation?: boolean;
+  showFavoriteInDemo?: boolean;
+  favoriteDisabled?: boolean;
   onDelete?: (invitationId: string) => void;
+  isFavorite?: boolean;
+  favoriteBusy?: boolean;
+  onToggleFavorite?: (invitationId: string) => void | Promise<void>;
 }) {
   const participantCount = invitation.participantCount;
   const isFull = participantCount >= invitation.maxParticipants;
@@ -72,7 +70,7 @@ export function EventCard({
     >
       <div className="invitation-card__header">
         <div className="invitation-card__author">
-          <ProfileIcon />
+          <Image className="invitation-card__avatar" src="/forum/avatar.svg" width={24} height={24} alt="" aria-hidden="true" />
           <span>{invitation.authorHandle}</span>
         </div>
         <span className="invitation-card__date" aria-label={invitation.dateTime}>
@@ -112,7 +110,7 @@ export function EventCard({
           </div>
         </div>
 
-        {!invitation.isMine ? (
+        {showParticipation && !invitation.isMine ? (
           <Button
             type="button"
             variant={joined ? "joined" : "default"}
@@ -127,6 +125,21 @@ export function EventCard({
           >
             {demo ? "Демо" : joined ? "Не пойду" : isFull ? "Мест нет" : "Пойду!"}
           </Button>
+        ) : null}
+        {onToggleFavorite && (!demo || showFavoriteInDemo) ? (
+          <button
+            className={`invitation-card__favorite${isFavorite ? " is-favorite" : ""}`}
+            type="button"
+            aria-label={`${isFavorite ? "Убрать из избранного" : "Добавить в избранное"}: ${displayTitle}`}
+            aria-pressed={isFavorite}
+            title={isFavorite ? "Убрать из избранного" : "Добавить в избранное"}
+            disabled={demo || favoriteDisabled || favoriteBusy}
+            onClick={() => void onToggleFavorite(invitation.id)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.8 4.7a5.5 5.5 0 0 0-7.8 0L12 5.8l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.4 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+            </svg>
+          </button>
         ) : null}
       </div>
       {onDelete ? (
