@@ -128,7 +128,7 @@ describe("POST /api/assistant/recommend", () => {
           participant_count: 3,
           max_participants: 8,
         },
-        reason: "Совпадает по теме: «Йога».",
+        reason: "Тема: «Йога».",
       }],
     });
     expect(generateRecommendations.mock.calls[0]?.[0]).toBe("ищу йогу");

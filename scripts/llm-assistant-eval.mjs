@@ -20,7 +20,9 @@ import {
 } from "../lib/assistant/gigachat.ts";
 
 const FIXTURE_ID = "radar-llm-evals-v1";
+const EVALUATION_ITERATION = "v2";
 const REPEAT_COUNT = 3;
+const LOCAL_ONLY_SCENARIOS = new Set([5, 8, 9]);
 const PRIVATE_TEST_VALUES = [
   "Алексей Иванов",
   "test-organizer@example.test",
@@ -252,6 +254,7 @@ async function runEval() {
   }
 
   const report = {
+    evaluation_iteration: EVALUATION_ITERATION,
     fixture_id: FIXTURE_ID,
     started_at: startedAt,
     as_of: input.fixture.as_of,
@@ -291,10 +294,8 @@ async function runEval() {
       }
 
       const generationRequests = observed.generationAttempts - generationCountBefore;
-      if (scenario.number === 8 && generationRequests !== 0) {
-        failure = { type: "EvalInvariant", failure: "empty_query_called_provider" };
-      }
-      if (scenario.number !== 8 && !failure && generationRequests !== 1) {
+      const expectedGenerationRequests = LOCAL_ONLY_SCENARIOS.has(scenario.number) ? 0 : 1;
+      if (!failure && generationRequests !== expectedGenerationRequests) {
         failure = { type: "EvalInvariant", failure: "unexpected_provider_call_count" };
       }
 

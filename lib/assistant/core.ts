@@ -1,9 +1,10 @@
 export const MAX_ASSISTANT_QUERY_CHARACTERS = 500;
 export const MAX_ASSISTANT_CANDIDATES = 30;
 export const MAX_FEED_ROWS = 2_000;
+const MAX_RAW_RECOMMENDATIONS = 12;
+const MAX_EVIDENCE_PER_RECOMMENDATION = 4;
 
 export type EvidenceField = "title" | "category" | "description" | "event_at" | "location";
-export type ReasonType = "interest" | "time" | "location" | "event_details";
 
 export type InvitationFeedRecord = {
   invitation_id: string;
@@ -28,12 +29,6 @@ export type AssistantCandidate = {
 };
 
 export type AssistantEvidence = { field: EvidenceField; text: string };
-
-export type ModelRecommendation = {
-  invitation_id: string;
-  reason_type: ReasonType;
-  evidence: AssistantEvidence[];
-};
 
 export type RecommendedEvent = {
   invitation_id: string;
@@ -76,7 +71,7 @@ const HANDLE_PATTERN = /(?<![\p{L}\p{N}])@[\p{L}\p{N}_.-]{2,}/gu;
 const PHONE_PATTERN = /(?<![\p{L}\p{N}])\+?\d(?:[\s().-]*\d){9,14}(?!\d)/gu;
 const ADDRESS_PHRASE_PATTERN = /(?:по\s+)?(?:адрес(?:у)?|address)\s*[:—-]?\s*[^,;.!?\n]+(?:,\s*(?:д\.?\s*)?\d+[а-яa-z]?)?/giu;
 const NAMED_STREET_ADDRESS_PATTERN = /(?<![\p{L}])(?:[\p{L}-]+\s+){0,2}(?:улица|ул\.?|проспект|пр-т|переулок|пер\.?|набережная|наб\.?|шоссе)\s*[^,;.!?\n]*(?:,\s*(?:д\.?\s*)?\d+[а-яa-z]?)?/giu;
-const STREET_ADDRESS_PATTERN = /(?<![\p{L}])(?:дом|д\.?|квартира|кв\.?|корпус)\s*[^,;.!?\n]*/giu;
+const STREET_ADDRESS_PATTERN = /(?<![\p{L}])(?:дом\b|д\.|д(?=\s*\d)|квартира\b|кв\.|кв(?=\s*\d)|корпус\b)\s*[^,;.!?\n]*/giu;
 const PERSON_LABEL_PATTERN = /(?:меня\s+зовут|мо[её]\s+имя|организатор(?:\s+мероприятия)?|автор|контактное\s+лицо)\s*[:—-]?\s*[^,;.!?\n]+/giu;
 const FULL_NAME_PATTERN = /(?<![\p{L}\p{N}])[\p{Lu}][\p{Ll}]+(?:[-'][\p{Ll}]+)?\s+[\p{Lu}][\p{Ll}]+(?:[-'][\p{Ll}]+)?(?:\s+[\p{Lu}][\p{Ll}]+(?:[-'][\p{Ll}]+)?)?(?![\p{L}\p{N}])/gu;
 
@@ -255,23 +250,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === "object" && !Array.isArray(value));
 }
 
-function hasOnlyKeys(value: Record<string, unknown>, keys: string[]) {
-  return Object.keys(value).length === keys.length && keys.every((key) => key in value);
-}
+const EVIDENCE_FIELDS = new Set<EvidenceField>([
+  "title", "category", "description", "event_at", "location",
+]);
 
-const ALLOWED_FIELDS: Record<ReasonType, EvidenceField[]> = {
-  interest: ["title", "category", "description"],
-  time: ["event_at"],
-  location: ["location"],
-  event_details: ["description"],
-};
-
-const REASON_LABELS: Record<ReasonType, string> = {
-  interest: "Совпадает по теме",
-  time: "Подходит по дате и времени",
-  location: "Подходит по месту встречи",
-  event_details: "В описании указано",
-};
+const PRICE_CONSTRAINT_PATTERN = /(?:стоимост|сколько\s+стоит|цен(?:а|у|ы)|бюджет|бесплат\w*|не\s+дороже|до\s+\d+\s*(?:₽|руб(?:лей)?|р\.?))|(?:\d+\s*(?:₽|руб(?:лей)?|р\.?))/iu;
+const NON_EVENT_TOPIC_PATTERN = /(?:акци\w*|инвест\w*|рецепт\w*|лазан\w*|приготов\w*)/iu;
+const EVENT_TOPIC_PATTERN = /(?:мероприяти|событи|встреч|заняти|концерт|выстав|клуб|прогул|игр|йог|спорт|бадминтон|джем|керами|мастер[ -]?класс|волейбол|поход|экскурс|книжн|театр|кино|музе|танц|викторин|трениров|плаван|медитац)/iu;
+const TIME_PREFERENCE_PATTERN = /(?:сегодня|завтра|послезавтра|выходн|будн|понедел|вторник|сред|четверг|пятниц|суббот|воскрес|утром|дн[её]м|вечером|ночью|после\s+обеда|до\s+обеда|\b\d{1,2}[:.]\d{2}\b|\b\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?\b)/iu;
+const LOCATION_PREFERENCE_PATTERN = /(?:метро|м\.|рядом|поближе|место|адрес|локац)/iu;
 
 function formatEventTime(eventAt: string) {
   return new Intl.DateTimeFormat("ru-RU", {
@@ -284,51 +271,77 @@ function formatEventTime(eventAt: string) {
 export function validateAssistantOutput(
   value: unknown,
   candidates: PreparedCandidate[],
+  query = "",
 ): Recommendation[] {
-  if (!isRecord(value) || !hasOnlyKeys(value, ["recommendations"])
-    || !Array.isArray(value.recommendations) || value.recommendations.length > 3) {
+  if (!isRecord(value)) {
+    throw new AssistantOutputError();
+  }
+
+  // A missing list is a safe empty result: it cannot introduce an event or a claim.
+  // A malformed list still fails closed, and all supplied IDs are checked below.
+  if (!Object.hasOwn(value, "recommendations")) return [];
+  if (!Array.isArray(value.recommendations) || value.recommendations.length > MAX_RAW_RECOMMENDATIONS) {
     throw new AssistantOutputError();
   }
 
   const byId = new Map(candidates.map((candidate) => [candidate.context.invitation_id, candidate]));
-  const seen = new Set<string>();
-  const result: Recommendation[] = [];
+  const grouped = new Map<string, { candidate: PreparedCandidate; evidence: AssistantEvidence[]; seenTexts: Set<string> }>();
 
   for (const recommendation of value.recommendations) {
-    if (!isRecord(recommendation)
-      || !hasOnlyKeys(recommendation, ["invitation_id", "reason_type", "evidence"])
-      || typeof recommendation.invitation_id !== "string"
-      || typeof recommendation.reason_type !== "string"
-      || !Array.isArray(recommendation.evidence) || recommendation.evidence.length < 1
-      || recommendation.evidence.length > 2) throw new AssistantOutputError();
-
-    const candidate = byId.get(recommendation.invitation_id);
-    const reasonType = recommendation.reason_type as ReasonType;
-    if (!candidate || seen.has(recommendation.invitation_id) || !Object.hasOwn(ALLOWED_FIELDS, reasonType)) {
+    if (!isRecord(recommendation) || typeof recommendation.invitation_id !== "string") {
       throw new AssistantOutputError();
     }
 
-    const evidence = recommendation.evidence.map((entry): AssistantEvidence => {
-      if (!isRecord(entry) || !hasOnlyKeys(entry, ["field", "text"])
-        || typeof entry.field !== "string" || typeof entry.text !== "string"
-        || entry.text.length === 0 || entry.text.length > 200
-        || !ALLOWED_FIELDS[reasonType].includes(entry.field as EvidenceField)) {
-        throw new AssistantOutputError();
-      }
+    const candidate = byId.get(recommendation.invitation_id);
+    if (!candidate) throw new AssistantOutputError();
+
+    const group = grouped.get(recommendation.invitation_id) ?? {
+      candidate,
+      evidence: [],
+      seenTexts: new Set<string>(),
+    };
+    grouped.set(recommendation.invitation_id, group);
+
+    if (!Array.isArray(recommendation.evidence)) continue;
+    for (const entry of recommendation.evidence) {
+      if (!isRecord(entry) || typeof entry.field !== "string" || typeof entry.text !== "string"
+        || !EVIDENCE_FIELDS.has(entry.field as EvidenceField) || entry.text.length === 0
+        || entry.text.length > 200 || entry.text.includes("[")) continue;
+
       const field = entry.field as EvidenceField;
       const fieldValue = candidate.context[field];
-      if (typeof fieldValue !== "string" || !fieldValue.includes(entry.text)
-        || entry.text.includes("[")) throw new AssistantOutputError();
-      return { field, text: entry.text };
+      // Only exact, non-empty excerpts from the sanitized server context can be shown.
+      if (typeof fieldValue !== "string" || !fieldValue.includes(entry.text)) continue;
+      if (group.seenTexts.has(entry.text)) continue;
+      group.seenTexts.add(entry.text);
+      if (group.evidence.length < MAX_EVIDENCE_PER_RECOMMENDATION) {
+        group.evidence.push({ field, text: entry.text });
+      }
+    }
+  }
+
+  const result: Recommendation[] = [];
+  for (const { candidate, evidence } of grouped.values()) {
+    if (result.length >= 3) break;
+    if (evidence.length === 0) continue;
+
+    const displayedEvidence = [...evidence];
+    if (TIME_PREFERENCE_PATTERN.test(query)
+      && !displayedEvidence.some((item) => item.field === "event_at")) {
+      displayedEvidence.push({ field: "event_at", text: candidate.context.event_at });
+    }
+    if (LOCATION_PREFERENCE_PATTERN.test(query)
+      && !displayedEvidence.some((item) => item.field === "location")) {
+      displayedEvidence.push({ field: "location", text: candidate.context.location });
+    }
+
+    const reasonParts = displayedEvidence.map(({ field, text }) => {
+      if (field === "title" || field === "category") return `Тема: «${text}»`;
+      if (field === "description") return `В описании: «${text}»`;
+      if (field === "event_at") return `Дата и время: ${formatEventTime(candidate.event.event_at)}`;
+      return `Место встречи: «${text}»`;
     });
-
-    const firstEvidence = evidence[0]!;
-    const reason = reasonType === "time"
-      ? `${REASON_LABELS[reasonType]}: ${formatEventTime(candidate.event.event_at)}.`
-      : `${REASON_LABELS[reasonType]}: «${firstEvidence.text}».`;
-
-    result.push({ event: candidate.event, reason });
-    seen.add(recommendation.invitation_id);
+    result.push({ event: candidate.event, reason: `${reasonParts.join("; ")}.` });
   }
 
   return result;
@@ -358,8 +371,24 @@ export async function buildAssistantResult(
     };
   }
 
+  if (PRICE_CONSTRAINT_PATTERN.test(safeQuery)) {
+    return {
+      status: "clarification",
+      message: "В данных «Радара» нет стоимости мероприятия. Подойдёт вариант, цену которого пока нельзя подтвердить?",
+      recommendations: [],
+    };
+  }
+
+  if (NON_EVENT_TOPIC_PATTERN.test(safeQuery) && !EVENT_TOPIC_PATTERN.test(safeQuery)) {
+    return {
+      status: "clarification",
+      message: "Я подбираю мероприятия «Радара». Напишите, что хотели бы посетить, когда или где.",
+      recommendations: [],
+    };
+  }
+
   const modelOutput = await generate(safeQuery, candidates.map(({ context }) => context));
-  const recommendations = validateAssistantOutput(modelOutput, candidates);
+  const recommendations = validateAssistantOutput(modelOutput, candidates, safeQuery);
   if (recommendations.length === 0) {
     return {
       status: "no_matches",

@@ -73,7 +73,7 @@ describe("GigaChat client", () => {
     expect(body.messages).toEqual([
       expect.objectContaining({
         role: "system",
-        content: expect.stringContaining("Не выдумывай"),
+        content: expect.stringContaining("Не придумывай"),
       }),
       expect.objectContaining({ role: "user", content: JSON.stringify({ query: "йога для новичков", candidates: CANDIDATES }) }),
     ]);
