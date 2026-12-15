@@ -320,7 +320,9 @@
 .device-screen--forum { padding-bottom: 0; }
 .device-screen--profile { padding-bottom: 0; }
 .device-screen--new-invitation { display: flex; flex-direction: column; padding-bottom: var(--device-safe-bottom); }
+.device-screen--invitation-edit .radar-create__footer { position: static; }
 .device-screen--invitation-detail { display: flex; flex-direction: column; padding-bottom: var(--device-safe-bottom); }
+.device-screen--assistant { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
 .device-screen::-webkit-scrollbar { display: none; }
 .device-status { position: absolute; z-index: 80; inset: 0; pointer-events: none; }
 .device-status-artwork, .device-status__island { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: fill; user-select: none; }
@@ -333,6 +335,62 @@
 .bottom-nav a:focus-visible { outline: var(--size-auth-focus-ring) solid var(--theme-accent); outline-offset: var(--size-auth-focus-offset); }
 .app-root { min-height: 100dvh; }
 .theme-page, .favorites-page, .assistant-page { min-height: 100%; padding: 1.25rem; color: white; }
+.assistant-page {
+  --size-assistant-cat: 38.308cqw;
+  --size-assistant-bubble-radius: 1.25rem;
+  --size-assistant-input: 3.125rem;
+  --spacing-assistant-side: var(--spacing-page);
+  --spacing-assistant-stack: var(--spacing-app-section);
+  --color-assistant-bubble: rgb(46 46 46 / 78%);
+  --color-assistant-suggestion: rgb(59 59 59 / 24%);
+  --color-assistant-glass-border: rgb(255 255 255 / 28%);
+  box-sizing: border-box;
+  container-type: inline-size;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+.assistant-heading { position: relative; z-index: 1; flex: 0 0 25.5%; min-height: 0; overflow: visible; }
+.assistant-heading h1 { position: absolute; top: 43.55%; left: 8.21%; width: 60.95%; height: auto; margin: 0; overflow: visible; font-size: clamp(1.5rem, 9.453cqw, 2.375rem); line-height: 1; text-align: left; white-space: normal; }
+.assistant-cat-frame { position: absolute; top: 21.12%; left: 70.4%; z-index: -1; display: block; width: var(--size-assistant-cat); height: 57.42%; overflow: hidden; }
+.assistant-cat { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.assistant-thread { display: flex; min-height: 0; flex: 1 1 0; flex-direction: column; gap: var(--spacing-assistant-stack); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem var(--spacing-assistant-side) 1.5rem; scrollbar-width: none; }
+.assistant-thread::-webkit-scrollbar { display: none; }
+.assistant-turn { display: flex; flex: 0 0 auto; flex-direction: column; gap: .75rem; padding-block: .25rem .75rem; }
+.assistant-welcome { display: flex; flex-direction: column; align-items: stretch; gap: var(--spacing-assistant-stack); }
+.assistant-bubble { position: relative; isolation: isolate; box-sizing: border-box; max-width: min(86%, 25rem); padding: .875rem 1rem; border: 1px solid var(--color-assistant-glass-border); border-radius: var(--size-assistant-bubble-radius); background: var(--color-assistant-bubble); color: var(--color-white); font: 400 var(--text-body)/1.4 var(--font-body); overflow-wrap: anywhere; }
+.assistant-bubble--welcome, .assistant-bubble--reply { align-self: flex-start; margin: 0 0 .45rem; }
+.assistant-bubble--welcome { width: 100%; max-width: none; }
+.assistant-bubble--welcome::after, .assistant-bubble--reply::after { position: absolute; z-index: -1; bottom: -.7rem; left: -1px; width: 1.75rem; height: 1.5rem; border: 0; background: var(--color-assistant-bubble); clip-path: path("M 27 0 C 25 8 19 15 0 22 C 10 22 21 17 27 9 Z"); content: ""; }
+.assistant-bubble--user { align-self: flex-end; background: color-mix(in srgb, var(--theme-accent) 15%, var(--color-surface)); }
+.assistant-bubble--reply { white-space: pre-wrap; }
+.assistant-bubble--reply.is-error { border-color: var(--color-auth-error); }
+.assistant-bubble--reply button { display: block; margin-top: .5rem; padding: 0; border: 0; background: transparent; color: var(--theme-accent); text-decoration: underline; }
+.assistant-bubble--reply .assistant-login-action { display: inline-block; margin-top: .5rem; color: var(--theme-accent); text-decoration: underline; }
+.assistant-suggestions { display: flex; flex-direction: column; align-items: flex-end; gap: .75rem; padding-top: .5rem; }
+.assistant-suggestions button { max-width: 90%; min-height: 2.375rem; padding: .5rem 1rem; border: 1px solid var(--color-assistant-glass-border); border-radius: 999px; background: var(--color-assistant-suggestion); box-shadow: var(--shadow-bottom-nav-glass); backdrop-filter: blur(var(--blur-bottom-nav)); color: var(--color-white); font: 400 var(--text-body)/1.2 var(--font-body); text-align: right; }
+.assistant-recommendation { display: grid; gap: .5rem; }
+.assistant-recommendation { margin-block: .5rem 1rem; }
+.assistant-recommendation > p { align-self: flex-start; max-width: min(86%, 25rem); margin: 0; padding: .625rem .875rem; border-radius: 1rem; background: var(--color-assistant-bubble); color: var(--color-secondary); font-size: var(--text-caption); line-height: 1.4; }
+.assistant-recommendation .invitation-card { width: 100%; }
+.assistant-composer { position: relative; z-index: 35; display: flex; flex: 0 0 auto; min-height: var(--size-assistant-input); align-items: center; gap: .5rem; margin: 0 var(--spacing-assistant-side) calc(var(--size-bottom-nav-height) + var(--spacing-bottom-nav-bottom) + var(--spacing-bottom-nav-clearance)); padding: .375rem .5rem .375rem 1rem; border: 1px solid var(--color-assistant-glass-border); border-radius: 999px; background: rgb(46 46 46 / 66%); box-shadow: var(--shadow-bottom-nav-glass); backdrop-filter: blur(var(--blur-bottom-nav)); }
+.assistant-composer textarea { box-sizing: border-box; min-width: 0; max-height: 7rem; flex: 1; resize: none; overflow-y: auto; border: 0; outline: 0; background: transparent; color: var(--color-white); font: 400 var(--text-body)/1.35 var(--font-body); }
+.assistant-composer textarea::placeholder { color: var(--color-secondary); opacity: 1; }
+.assistant-composer button { display: grid; width: 2.375rem; height: 2.375rem; flex: 0 0 auto; place-items: center; border: 0; border-radius: 50%; background: var(--color-white); color: var(--color-black); }
+.assistant-composer button:disabled { cursor: default; opacity: .78; }
+.assistant-composer button svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; }
+.assistant-composer button:focus-visible, .assistant-suggestions button:focus-visible { outline: var(--size-auth-focus-ring) solid var(--theme-accent); outline-offset: var(--size-auth-focus-offset); }
+.assistant-auth-note { flex: 0 0 auto; margin: 0; color: var(--color-secondary); font-size: var(--text-auth-small); }
+.assistant-auth-note a { color: var(--theme-accent); }
+.assistant-action-error { margin: 0; color: var(--color-auth-error); font-size: var(--text-auth-small); }
+.assistant-card-missing { color: var(--color-secondary); }
+.assistant-page .invitation-card { --theme-metal: var(--texture-invitation-card); }
+.assistant-page .assistant-composer button:not(:disabled) { background: var(--theme-accent); }
+@media (max-height: 740px) { .assistant-heading { flex-basis: 22%; } .assistant-thread { padding-top: .75rem; } }
 .theme-options { display: grid; gap: 1rem; margin-block: 1.5rem; }
 .theme-option { min-height: 11rem; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .5rem 1rem; padding: 1rem; border: 1px solid var(--theme-accent); border-radius: var(--radius-card); background: var(--color-surface); color: white; text-align: left; }
 .theme-option img { grid-row: span 3; }

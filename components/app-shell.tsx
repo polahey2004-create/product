@@ -17,14 +17,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isThemePage = path === "/theme";
   const isProfilePage = path === "/account/profile";
   const isNewInvitationPage = path === "/invitations/new";
+  const isInvitationEditPage = /^\/invitations\/[^/]+\/edit$/.test(path);
   const isInvitationDetail = /^\/invitations\/[^/]+$/.test(path);
+  const isAssistantPage = path === "/assistant";
   const currentHref = activeNavigationHref(path);
   const router = useRouter();
   return <div className={`device-stage${isAuth ? " device-stage--auth" : ""}${isLogin ? " device-stage--login" : ""}`}>
     <div className="device-frame">
       <div className="device-display">
-        <main className={`device-screen${path === "/" ? " device-screen--forum" : ""}${isProfilePage ? " device-screen--profile" : ""}${isNewInvitationPage ? " device-screen--new-invitation" : ""}${isInvitationDetail ? " device-screen--invitation-detail" : ""}`}>{children}</main>
-        {!isAuth && !isThemePage && !isProfilePage && !isNewInvitationPage && !isInvitationDetail ? <div className="bottom-nav-shade" aria-hidden="true" /> : null}
+        <main className={`device-screen${path === "/" ? " device-screen--forum" : ""}${isProfilePage ? " device-screen--profile" : ""}${isNewInvitationPage ? " device-screen--new-invitation" : ""}${isInvitationEditPage ? " device-screen--invitation-edit" : ""}${isInvitationDetail ? " device-screen--invitation-detail" : ""}${isAssistantPage ? " device-screen--assistant" : ""}`}>{children}</main>
+        {!isAuth && !isThemePage && !isProfilePage && !isNewInvitationPage && !isInvitationDetail && !isAssistantPage ? <div className="bottom-nav-shade" aria-hidden="true" /> : null}
         {!isAuth && !isThemePage && !isProfilePage && !isNewInvitationPage && !isInvitationDetail && <nav className="bottom-nav" aria-label="Основная навигация">{NAVIGATION_ITEMS.map(({ label, href }) => {
           const isActive = currentHref === href;
           return <Link key={href} href={href} aria-label={label} aria-current={isActive ? "page" : undefined} className={isActive ? "is-active" : ""}>

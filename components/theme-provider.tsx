@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { clearAssistantSession } from "@/lib/assistant/session";
 
 type Theme = "lime" | "pink";
 type ThemeContextValue = { theme: Theme; setTheme: (theme: Theme) => void; needsChoice: boolean; confirmChoice: (theme: Theme) => void };
@@ -33,11 +34,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     let unsubscribe = () => {};
+    let activeUserId: string | null | undefined;
     import("@/lib/supabase/browser").then(({ getSupabaseBrowserClient }) => {
       if (!active) return;
       const supabase = getSupabaseBrowserClient();
       const applyUser = (id: string | null) => {
         if (!active) return;
+        if (activeUserId !== undefined && activeUserId !== id) {
+          clearAssistantSession(window.sessionStorage);
+        } else if (activeUserId === undefined && id === null) {
+          clearAssistantSession(window.sessionStorage);
+        }
+        activeUserId = id;
         setUserId(id);
         if (!id) {
           setThemeState("lime");
