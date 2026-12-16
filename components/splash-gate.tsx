@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { splashAuthErrorDestination } from "@/lib/auth/splash-session";
 import { SplashScreen } from "@/components/splash-screen";
 
 const MINIMUM_SPLASH_MS = 2_000;
@@ -26,12 +27,12 @@ export function SplashGate() {
     try {
       getSupabaseBrowserClient().auth.getUser().then(({ data, error }) => {
         if (!active) return;
-        if (error) { finish("/login?error=session"); return; }
+        if (error) { finish(splashAuthErrorDestination(error)); return; }
         if (!data.user) { finish("/login"); return; }
         const theme = window.localStorage.getItem(`radar-theme:${data.user.id}`);
         finish(theme === "lime" || theme === "pink" ? "/" : "/theme");
-      }).catch(() => finish("/login?error=session"));
-    } catch { finish("/login?error=session"); }
+      }).catch((error: unknown) => finish(splashAuthErrorDestination(error)));
+    } catch (error) { finish(splashAuthErrorDestination(error)); }
     return () => { active = false; timers.forEach(window.clearTimeout); };
   }, [router]);
 
