@@ -20,15 +20,21 @@ import type { AssistantConversationMessage } from "@/lib/assistant/core";
 const SUGGESTIONS = ["Хочу на концерт", "Хочу найти компанию", "Куда сходить на выходных?"];
 type Turn = { id: number; query: string; status: "loading" | "done" | "error"; message?: string; errorCode?: string; events?: Array<{ id: string; reason: string }> };
 type ApiReply = { status: string; message: string; recommendations: Array<{ event: { invitation_id: string }; reason: string }> };
+type AssistantDemoState = "loading" | "error" | "timeout";
 
-export function AssistantExperience() {
+export function AssistantExperience({ demoState }: { demoState?: AssistantDemoState }) {
   const router = useRouter();
+  const [previewState, setPreviewState] = useState(demoState);
   const [query, setQuery] = useState("");
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [turns, setTurns] = useState<Turn[]>(() => demoState === "loading"
+    ? [{ id: 1, query: "", status: "loading" }]
+    : demoState === "error" || demoState === "timeout"
+      ? [{ id: 1, query: "", status: "error", errorCode: demoState === "timeout" ? "assistant_timeout" : "model_output_invalid", message: demoState === "timeout" ? "Помощник не ответил вовремя. Попробуйте отправить запрос ещё раз." : "Ответ помощника не удалось проверить. Попробуйте запросить рекомендации ещё раз." }]
+      : []);
   const [busy, setBusy] = useState(false);
   const [snapshot, setSnapshot] = useState<ForumSnapshot | null>(null);
   const [snapshotError, setSnapshotError] = useState(false);
-  const [snapshotLoading, setSnapshotLoading] = useState(true);
+  const [snapshotLoading, setSnapshotLoading] = useState(!demoState);
   const [userId, setUserId] = useState<string | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -47,6 +53,7 @@ export function AssistantExperience() {
   const scrollPosition = useRef(0);
 
   useEffect(() => {
+    if (demoState) return;
     let active = true;
     const auth = getSupabaseBrowserClient().auth;
     const applyUser = (nextUserId: string | null) => {
@@ -82,9 +89,10 @@ export function AssistantExperience() {
     }).catch(() => { if (active) setSnapshotError(true); })
       .finally(() => { if (active) setSnapshotLoading(false); });
     return () => { active = false; authListener.subscription.unsubscribe(); };
-  }, []);
+  }, [demoState]);
 
   function persistSession(nextScroll = threadRef.current?.scrollTop ?? scrollPosition.current) {
+    if (demoState) return;
     if (!userId || !sessionReady) return;
     const storedTurns: StoredAssistantTurn[] = turns.map((turn) => ({
       id: turn.id,
@@ -122,6 +130,7 @@ export function AssistantExperience() {
   }
 
   async function submitQuery(value = query, retryId?: number) {
+    if (demoState) return;
     const text = value.trim();
     if (!text || lock.current) return;
     lock.current = true; setBusy(true); setQuery("");
@@ -162,6 +171,7 @@ export function AssistantExperience() {
   function onSubmit(event: FormEvent) { event.preventDefault(); void submitQuery(); }
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void submitQuery(); } }
   async function toggle(id: string, kind: "participation" | "favorite") {
+    if (demoState) return;
     if (actionBusy.has(`${kind}:${id}`)) return;
     if (!snapshot?.profile) { router.push("/login"); return; }
     setActionError("");
@@ -173,7 +183,7 @@ export function AssistantExperience() {
     finally { setActionBusy((s) => { const n = new Set(s); n.delete(key); return n; }); }
   }
 
-  return <section className="assistant-page" aria-labelledby="assistant-title">
+  return <section className="assistant-page" aria-labelledby="assistant-title" data-demo-state={previewState}>
     <header className="assistant-heading"><h1 id="assistant-title" className="type-heading">ПОМОЩНИК<br />РАДИ</h1><span className="assistant-cat-frame" aria-hidden="true"><Image className="assistant-cat" src="/assistant/metal-cat.png" width={154} height={128} alt="" priority /></span></header>
     <div ref={threadRef} onScroll={onThreadScroll} className={`assistant-thread${turns.length ? " has-turns" : ""}`} aria-live="polite">
       {actionError ? <p className="assistant-action-error" role="alert">{actionError}</p> : null}
@@ -183,7 +193,7 @@ export function AssistantExperience() {
       </div> : turns.map((turn) => <div className="assistant-turn" key={turn.id}>
         {turn.query ? <div className="assistant-bubble assistant-bubble--user">{turn.query}</div> : null}
         <div className={`assistant-bubble assistant-bubble--reply${turn.status === "error" ? " is-error" : ""}`}>
-          {turn.status === "loading" ? <span role="status">Ради подбирает мероприятия…</span> : <>{turn.message}{turn.status === "error" ? turn.errorCode === "unauthorized" ? <Link className="assistant-login-action" href="/login">Войти</Link> : <button type="button" onClick={() => void submitQuery(turn.query, turn.id)}>Повторить</button> : null}</>}
+          {turn.status === "loading" ? <span role="status">Ради подбирает мероприятия…</span> : <>{turn.message}{turn.status === "error" ? turn.errorCode === "unauthorized" ? <Link className="assistant-login-action" href="/login">Войти</Link> : <button type="button" onClick={() => demoState ? (setPreviewState("loading"), setTurns([{ id: turn.id, query: "", status: "loading" }])) : void submitQuery(turn.query, turn.id)}>Повторить</button> : null}</>}
         </div>
         {turn.status === "done" && turn.events?.length ? snapshotError && !snapshot ? <p role="status">Не удалось загрузить карточки мероприятий.</p> : turn.events.map((result) => {
           const invitation = snapshot?.invitations.find((item) => item.id === result.id);
@@ -196,8 +206,8 @@ export function AssistantExperience() {
     </div>
     <form className="assistant-composer" onSubmit={onSubmit}>
       <label className="sr-only" htmlFor="assistant-query">Куда пойдем?</label>
-      <textarea id="assistant-query" value={query} onChange={(e) => setQuery(e.target.value.slice(0, 500))} onKeyDown={onKeyDown} maxLength={500} rows={1} placeholder="Куда пойдем?" disabled={busy} />
-      <button type="submit" aria-label="Отправить запрос" disabled={busy || !query.trim()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg></button>
+      <textarea id="assistant-query" value={query} onChange={(e) => setQuery(e.target.value.slice(0, 500))} onKeyDown={onKeyDown} maxLength={500} rows={1} placeholder="Куда пойдем?" disabled={busy || Boolean(demoState)} />
+      <button type="submit" aria-label="Отправить запрос" disabled={busy || Boolean(demoState) || !query.trim()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg></button>
     </form>
   </section>;
 }
