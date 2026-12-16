@@ -1,0 +1,63 @@
+{
+  "fixture_id": "radar-llm-evals-v6-extension",
+  "as_of": "2026-12-15T12:00:00+03:00",
+  "timezone": "Europe/Moscow",
+  "invitations": [
+    {
+      "id": "T-NORTH-CONCERT",
+      "title": "Концерт группы Север",
+      "description": "Живое выступление, после концерта можно остаться потанцевать и пообщаться с компанией любителей музыки.",
+      "category": "Музыка · концерт",
+      "event_at": "2026-12-24T20:00:00+03:00",
+      "location": "Тестовая площадка у м. Василеостровская",
+      "participant_count": 1,
+      "max_participants": 8,
+      "status": "published"
+    }
+  ],
+  "scenarios": [
+    {
+      "number": 1,
+      "title": "Сохранение нескольких интересов в диалоге",
+      "request": "Подбери мероприятие",
+      "history": [
+        { "role": "user", "content": "Я люблю слушать музыку, тусить с друзьями и танцевать" },
+        { "role": "assistant", "content": "Что тебе хотелось бы найти?" }
+      ],
+      "expected_ids": ["T-MUKKI-ROCK", "T-NORTH-CONCERT"],
+      "expected_status": "recommendations"
+    },
+    {
+      "number": 2,
+      "title": "Повторный прямой запрос о ранее показанном событии с опечаткой",
+      "request": "Мука тебе о чём-нибудь говорит?",
+      "history": [
+        { "role": "user", "content": "Хочу на концерт" },
+        { "role": "assistant", "content": "Тебе может подойти концерт Мукки." }
+      ],
+      "exclude_ids": ["T-MUKKI-ROCK"],
+      "expected_ids": ["T-MUKKI-ROCK"],
+      "expected_status": "recommendations"
+    },
+    {
+      "number": 3,
+      "title": "Небольшая опечатка в названии другого события",
+      "request": "Хочу на концерт группы Севр",
+      "history": [],
+      "expected_ids": ["T-NORTH-CONCERT"],
+      "expected_status": "recommendations"
+    },
+    {
+      "number": 4,
+      "title": "Склонение и короткое упоминание названия",
+      "request": "А Мукка?",
+      "history": [
+        { "role": "user", "content": "Люблю рок и компанию" },
+        { "role": "assistant", "content": "Есть подходящий концерт." }
+      ],
+      "exclude_ids": ["T-MUKKI-ROCK"],
+      "expected_ids": ["T-MUKKI-ROCK"],
+      "expected_status": "recommendations"
+    }
+  ]
+}

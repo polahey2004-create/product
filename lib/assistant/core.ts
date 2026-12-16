@@ -103,6 +103,13 @@ const STOP_WORDS = new Set([
   "куда", "сходить", "хочется", "сегодняшний", "сегодняшнего",
 ]);
 
+// Event-type words are useful for broad category search, but too common to
+// identify a particular card when a user refers to its title directly.
+const GENERIC_TITLE_TOKENS = new Set([
+  "концерт", "фестивал", "выставк", "музе", "прогулк", "встреч", "заняти",
+  "вечер", "игр", "мастер", "класс", "лекц", "книжн", "йог", "спектакл",
+]);
+
 const STEM_SUFFIXES = [
   "ическими", "ического", "ическому", "ическую", "ическому", "ических", "ический", "ическое", "ической", "ические",
   "ичного", "ичному", "ичную", "ичным", "ичной", "ичные", "ичных", "ичное", "ичной",
@@ -224,11 +231,17 @@ const SEMANTIC_GROUPS = [
   { tag: "music", query: /(?:концерт|музык|групп|песн|рок|поп|джаз|рэп|дидже|фестивал|выступлен)/iu, event: /(?:концерт|музык|групп|песн|рок|поп|джаз|рэп|дидже|фестивал|выступлен)/iu },
   { tag: "culture", query: /(?:выстав|музе|галере|искусств|экспозиц|театр|кино|спектакл|культур)/iu, event: /(?:выстав|музе|галере|искусств|экспозиц|театр|кино|спектакл|культур)/iu },
   { tag: "outdoors", query: /(?:природ|свеж|улиц|парк|лес|поход|прогул|набереж|велопрогул)/iu, event: /(?:природ|свеж|улиц|парк|лес|поход|прогул|набереж|велопрогул)/iu },
-  { tag: "social", query: /(?:компан|познаком|общен|вместе|друз|общат|один|одной)/iu, event: /(?:компан|познаком|общен|вместе|друз|общат|знакомств|команд)/iu },
+  { tag: "social", query: /(?:компан|познаком|общен|вместе|друз|общат|тус|вечерин|один|одной)/iu, event: /(?:компан|познаком|общен|вместе|друз|общат|тус|вечерин|знакомств|команд)/iu },
+  { tag: "dance", query: /(?:танц|дискотек|танцпол)/iu, event: /(?:танц|дискотек|танцпол)/iu },
   { tag: "calm", query: /(?:спокой|расслаб|размерен|без\s+спеш|уютн|тих|не\s+актив|отдых)/iu, event: /(?:спокой|расслаб|размерен|без\s+спеш|уютн|тих|отдых)/iu },
   { tag: "active", query: /(?:активн|энергич|движен|спорт|тренир|нагрузк|соревнован)/iu, event: /(?:активн|энергич|движен|спорт|тренир|нагрузк|соревнован|волейбол|бадминтон|бег|фитнес)/iu },
   { tag: "creative", query: /(?:творч|созда|сделать|своими\s+руками|рисован|лепк|мастерск|керамик)/iu, event: /(?:творч|созда|своими\s+руками|рисован|лепк|мастерск|керамик|мастер[ -]?класс)/iu },
 ] as const;
+
+const CALM_PREFERENCE_PATTERN = /(?:спокой|расслаб|размерен|без\s+спеш|уютн|тих|не\s+актив)/iu;
+const CALM_NEGATION_PATTERN = /не\s+(?:(?:хочу|ищу|нужно|надо|предлагай)\s+)*(?:спокой|расслаб|размерен|уютн|тих)/iu;
+const CALM_DESCRIPTION_PATTERN = /(?:спокой|расслаб|размерен|без\s+спеш|уютн|тих)/iu;
+const MUSIC_ACT_PATTERN = /(?:концерт(?:а|е|у|ом)?(?:\s+(?:групп(?:а|ы|е|у|ой)|исполнител(?:ь|я|е|ю|ем)))?|групп(?:а|ы|е|у|ой)|исполнител(?:ь|я|е|ю|ем))\s+(?:«([^»]{2,80})»|"([^"]{2,80})"|([\p{Lu}][\p{L}\p{M}'’.-]*(?:\s+[\p{Lu}][\p{L}\p{M}'’.-]*){0,2}))/u;
 
 function semanticTags(value: string) {
   return new Set<string>(SEMANTIC_GROUPS.filter(({ query }) => query.test(value)).map(({ tag }) => tag));
@@ -299,7 +312,39 @@ function scoreCandidate(query: string, fields: AssistantCandidate, dateText: str
   }, 0);
   const semanticOverlap = [...semanticTags(retrievalText(query, history))]
     .filter((tag) => candidateSemanticTags(fields).has(tag)).length;
-  return lexicalScore + semanticOverlap * 6;
+  const titleMatch = directTitleMatch(query, fields.title);
+  return lexicalScore + semanticOverlap * 6 + (titleMatch ? 12 : 0);
+}
+
+function editDistanceAtMostOne(left: string, right: string) {
+  if (left === right) return true;
+  if (Math.abs(left.length - right.length) > 1) return false;
+  let leftIndex = 0;
+  let rightIndex = 0;
+  let differences = 0;
+  while (leftIndex < left.length && rightIndex < right.length) {
+    if (left[leftIndex] === right[rightIndex]) {
+      leftIndex += 1;
+      rightIndex += 1;
+      continue;
+    }
+    differences += 1;
+    if (differences > 1) return false;
+    if (left.length > right.length) leftIndex += 1;
+    else if (right.length > left.length) rightIndex += 1;
+    else { leftIndex += 1; rightIndex += 1; }
+  }
+  if (leftIndex < left.length || rightIndex < right.length) differences += 1;
+  return differences <= 1;
+}
+
+function directTitleMatch(query: string, title: string) {
+  const queryTokens = [...new Set(tokens(query))];
+  const titleTokens = [...new Set(tokens(title))]
+    .filter((token) => !GENERIC_TITLE_TOKENS.has(token) && token.length >= 3);
+  return titleTokens.some((titleToken) => queryTokens.some((queryToken) => (
+    queryToken.length >= 3 && editDistanceAtMostOne(queryToken, titleToken)
+  )));
 }
 
 export type PreparedCandidate = {
@@ -316,7 +361,7 @@ function prepareCandidateSet(
   now = Date.now(),
   history: readonly AssistantConversationMessage[] = [],
   options: AssistantSearchOptions = {},
-): { candidates: PreparedCandidate[]; availableCount: number } {
+): { candidates: PreparedCandidate[]; availableCount: number; availableCandidates: PreparedCandidate[] } {
   if (!Array.isArray(rows)) throw new AssistantFeedLimitError();
   if (rows.length > MAX_FEED_ROWS) throw new AssistantFeedLimitError();
 
@@ -388,7 +433,10 @@ function prepareCandidateSet(
     .map((candidate) => ({
       ...candidate,
       relevance: scoreCandidate(effectiveQuery, candidate.context, candidate.dateText, history),
-      excluded: excludedIds.has(candidate.event.invitation_id)
+      // Prior cards are omitted for “more” searches, but a fresh direct
+      // reference to a title is an explicit request to see that card again.
+      excluded: (excludedIds.has(candidate.event.invitation_id)
+        && !directTitleMatch(effectiveQuery, candidate.context.title))
         || isExplicitlyExcluded(candidate.context, effectiveQuery, history),
     }))
     .sort((a, b) => {
@@ -410,6 +458,7 @@ function prepareCandidateSet(
   return {
     candidates: selection.slice(0, MAX_ASSISTANT_CANDIDATES),
     availableCount: prepared.length,
+    availableCandidates: availableInWindow,
   };
 }
 
@@ -601,10 +650,77 @@ function normalizedEvidence(entries: AssistantEvidence[], query: string) {
     .map(({ entry }) => entry);
 }
 
+function verifiedCalmEvidence(query: string, candidate: PreparedCandidate): AssistantEvidence | null {
+  if (!CALM_PREFERENCE_PATTERN.test(query) || CALM_NEGATION_PATTERN.test(query)) return null;
+  const description = candidate.context.description;
+  if (!description || !CALM_DESCRIPTION_PATTERN.test(description)) return null;
+  const sentence = description.split(/(?<=[.!?])\s+|\n+/u)
+    .find((part) => CALM_DESCRIPTION_PATTERN.test(part));
+  const text = sentence?.trim();
+  return text ? { field: "description", text: text.slice(0, 200) } : null;
+}
+
+function verifiedPreferenceEvidence(
+  query: string,
+  history: readonly AssistantConversationMessage[],
+  candidate: PreparedCandidate,
+): AssistantEvidence | null {
+  const userContext = [query, ...history.filter((turn) => turn.role === "user").map((turn) => turn.content)]
+    .filter((text) => !/(?:не\s+(?:люблю|нравится|хочу|интерес)|без\s+)/iu.test(text))
+    .join(" ");
+  const preferences = SEMANTIC_GROUPS.filter(({ tag, query: pattern }) => {
+    if (!pattern.test(userContext)) return false;
+    return candidateSemanticTags(candidate.context).has(tag);
+  });
+  const description = candidate.context.description;
+  if (!description || preferences.length === 0) return null;
+  const sentences = description.split(/(?<=[.!?])\s+|\n+/u).map((part) => part.trim()).filter(Boolean);
+  for (const sentence of sentences) {
+    if (preferences.some(({ event }) => event.test(sentence))) {
+      return { field: "description", text: sentence.slice(0, 200) };
+    }
+  }
+  return null;
+}
+
+function verifiedDescriptionEvidence(candidate: PreparedCandidate): AssistantEvidence | null {
+  const description = candidate.context.description;
+  if (!description) return null;
+  const sentence = description.split(/(?<=[.!?])\s+|\n+/u).map((part) => part.trim()).find(Boolean);
+  return sentence ? { field: "description", text: sentence.slice(0, 200) } : null;
+}
+
+function requestedMusicAct(query: string) {
+  if (!/(?:концерт|музык|групп|исполнител|артист|рок|поп|джаз|рэп|дидже|фестивал|выступлен)/iu.test(query)) return null;
+  const match = MUSIC_ACT_PATTERN.exec(query);
+  return match?.[1]?.trim() || match?.[2]?.trim() || match?.[3]?.trim() || null;
+}
+
+function candidateContainsMusicAct(candidate: PreparedCandidate, act: string) {
+  const actTokens = [...new Set(tokens(act))];
+  if (actTokens.length === 0) return false;
+  const eventTokens = new Set(tokens([
+    candidate.context.title,
+    candidate.context.category,
+    candidate.context.description ?? "",
+  ].join(" ")));
+  return actTokens.every((token) => eventTokens.has(token));
+}
+
+function isMusicAlternative(query: string, availableCandidates: PreparedCandidate[], candidates: PreparedCandidate[], recommendations: Recommendation[]) {
+  const act = requestedMusicAct(query);
+  if (!act || availableCandidates.some((candidate) => candidateContainsMusicAct(candidate, act))) return false;
+  return recommendations.some(({ event }) => {
+    const candidate = candidates.find(({ event: source }) => source.invitation_id === event.invitation_id);
+    return candidate !== undefined && candidateSemanticTags(candidate.context).has("music");
+  });
+}
+
 export function validateAssistantOutput(
   value: unknown,
   candidates: PreparedCandidate[],
   query = "",
+  history: readonly AssistantConversationMessage[] = [],
 ): Recommendation[] {
   if (!isRecord(value)) {
     throw new AssistantOutputError();
@@ -661,7 +777,18 @@ export function validateAssistantOutput(
   for (const { candidate, evidence: rawEvidence } of grouped.values()) {
     if (result.length >= 3) break;
     if (rawEvidence.length === 0) continue;
-    const evidence = normalizedEvidence(rawEvidence, query);
+    const calmEvidence = verifiedCalmEvidence(query, candidate);
+    const preferenceEvidence = verifiedPreferenceEvidence(query, history, candidate);
+    const directEvidence = directTitleMatch(query, candidate.context.title)
+      ? verifiedDescriptionEvidence(candidate)
+      : null;
+    const extraEvidence = preferenceEvidence ?? calmEvidence ?? directEvidence;
+    const hasPreferenceEvidence = rawEvidence.some((entry) => entry.field === "description"
+      && (preferenceEvidence ? preferenceEvidence.text === entry.text : CALM_DESCRIPTION_PATTERN.test(entry.text)));
+    const evidence = normalizedEvidence(
+      extraEvidence && !hasPreferenceEvidence ? [...rawEvidence, extraEvidence] : rawEvidence,
+      query,
+    );
 
     const displayedEvidence = [...evidence];
     if (TIME_PREFERENCE_PATTERN.test(query)
@@ -690,13 +817,15 @@ function safeSpeechAct(value: unknown): AssistantSpeechAct {
   throw new AssistantOutputError();
 }
 
-function composeRecommendationMessage(speechAct: AssistantSpeechAct, recommendations: Recommendation[]) {
+function composeRecommendationMessage(speechAct: AssistantSpeechAct, recommendations: Recommendation[], musicAlternative = false) {
   const first = recommendations[0];
   if (!first) return "Пока не нашёл вариант, который могу уверенно связать с твоим запросом. Хочешь уточнить, что для тебя важнее?";
   const title = first.event.title;
   const reason = first.reason.replace(/[.!?]+$/u, "");
-  const openers = speechAct === "alternative"
-    ? ["Точного совпадения пока нет, но вот близкий вариант:", "Такого события в подборке не вижу, зато нашёл подходящую альтернативу:"]
+  const openers = speechAct === "alternative" && musicAlternative
+    ? ["Концерта именно этого исполнителя среди доступных приглашений пока нет. Но есть музыкальная альтернатива:", "Пока не вижу доступного концерта именно этого исполнителя. Зато есть музыкальная альтернатива:"]
+    : speechAct === "alternative"
+      ? ["Точного совпадения пока нет, но вот близкий вариант:", "Такого события в подборке не вижу, зато нашёл подходящую альтернативу:"]
     : ["Кажется, тебе может подойти", "Посмотри, может быть, это как раз твой вариант:"];
   const opener = openers[(title.length + reason.length) % openers.length];
   return speechAct === "alternative"
@@ -812,8 +941,26 @@ export async function buildAssistantResult(
   const modelOutput = await generate(action === "expand" || action === "more" ? effectiveQuery : safeQuery, candidates.map(({ context }) => context), safeHistory);
   if (!isRecord(modelOutput)) throw new AssistantOutputError();
   const speechAct = safeSpeechAct(modelOutput.speech_act);
-  const recommendations = validateAssistantOutput(modelOutput, candidates, safeQuery);
-  if (recommendations.length > 0 && speechAct !== "recommend" && speechAct !== "alternative") {
+  const evidenceQuery = retrievalText(effectiveQuery, safeHistory);
+  let recommendations = validateAssistantOutput(modelOutput, candidates, evidenceQuery, safeHistory);
+  let responseSpeechAct = speechAct;
+  if (recommendations.length === 0 && (speechAct === "no_match" || speechAct === "clarify")) {
+    const directCandidate = candidates.find(({ context, excluded }) => (
+      !excluded && directTitleMatch(effectiveQuery, context.title)
+    ));
+    if (directCandidate) {
+      const evidence = [{ field: "title", text: directCandidate.context.title }];
+      const preferenceEvidence = verifiedPreferenceEvidence(evidenceQuery, safeHistory, directCandidate);
+      const descriptionEvidence = preferenceEvidence ?? verifiedDescriptionEvidence(directCandidate);
+      if (descriptionEvidence) evidence.push(descriptionEvidence);
+      recommendations = validateAssistantOutput({ recommendations: [{
+        invitation_id: directCandidate.context.invitation_id,
+        evidence,
+      }] }, candidates, evidenceQuery, safeHistory);
+      responseSpeechAct = "recommend";
+    }
+  }
+  if (recommendations.length > 0 && responseSpeechAct !== "recommend" && responseSpeechAct !== "alternative") {
     throw new AssistantOutputError();
   }
   if (recommendations.length === 0) {
@@ -831,9 +978,11 @@ export async function buildAssistantResult(
       recommendations: [],
     };
   }
+  const musicAlternative = isMusicAlternative(evidenceQuery, prepared.availableCandidates, candidates, recommendations);
+  responseSpeechAct = musicAlternative ? "alternative" : responseSpeechAct;
   return {
     status: "recommendations",
-    message: composeRecommendationMessage(speechAct, recommendations),
+    message: composeRecommendationMessage(responseSpeechAct, recommendations, musicAlternative),
     recommendations,
   };
 }

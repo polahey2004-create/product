@@ -258,6 +258,44 @@ describe("GigaChat client", () => {
     await expect(makeClient(oversized).generateRecommendations("йога", CANDIDATES))
       .rejects.toMatchObject({ failure: "invalid_response" });
   });
+
+  it("repairs only one closing parenthesis used in place of an object brace", async () => {
+    const content = JSON.stringify({
+      speech_act: "recommend",
+      recommendations: [{
+        invitation_id: CANDIDATES[0]!.invitation_id,
+        evidence: [{ field: "title", text: "Йога" }],
+      }],
+    }).replace('"text":"Йога"}', '"text":"Йога")');
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(tokenResponse())
+      .mockResolvedValueOnce(completionResponse(content));
+
+    await expect(makeClient(fetcher).generateRecommendations("йога", CANDIDATES)).resolves.toEqual({
+      speech_act: "recommend",
+      recommendations: [{
+        invitation_id: CANDIDATES[0]!.invitation_id,
+        evidence: [{ field: "title", text: "Йога" }],
+      }],
+    });
+  });
+
+  it("does not repair extra closers or other malformed JSON", async () => {
+    const valid = JSON.stringify({ speech_act: "recommend", recommendations: [] });
+    const cases = [
+      `${valid})`,
+      valid.replace('"recommendations":[]', '"recommendations":[)]'),
+      valid.replace('"recommendations":[]', '"recommendations":[,]'),
+    ];
+
+    for (const content of cases) {
+      const fetcher = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(tokenResponse())
+        .mockResolvedValueOnce(completionResponse(content));
+      await expect(makeClient(fetcher).generateRecommendations("йога", CANDIDATES))
+        .rejects.toMatchObject({ failure: "invalid_response" });
+    }
+  });
 });
 
 describe("GigaChat TLS transport", () => {

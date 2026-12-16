@@ -26,7 +26,13 @@
     "eval:assistant:v3": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --run-v3",
     "eval:assistant:v4:check": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --check-v4",
     "eval:assistant:v4:preflight": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --preflight-v4",
-    "eval:assistant:v4": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --run-v4"
+    "eval:assistant:v4": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --run-v4",
+    "eval:assistant:v5:check": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --check-v5",
+    "eval:assistant:v5:preflight": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --preflight-v5",
+    "eval:assistant:v5": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --run-v5",
+    "eval:assistant:v6:check": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --check-v6",
+    "eval:assistant:v6:preflight": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --preflight-v6",
+    "eval:assistant:v6": "node --experimental-strip-types scripts/llm-assistant-eval.mjs --run-v6"
   },
   "dependencies": {
     "next": "16.4.6",

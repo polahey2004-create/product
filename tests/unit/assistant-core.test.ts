@@ -152,6 +152,61 @@ describe("assistant recommendation core", () => {
     expect(candidates[0]?.context.invitation_id).toBe("00000000-0000-4000-8000-000000000002");
   });
 
+  it("keeps a previously shown event when the user directly refers to its title again", async () => {
+    const concert = makeRow({ title: "Концерт Мукки", category: "Музыка", description: "Выступление группы с живым звуком." });
+    const history = [
+      { role: "user" as const, content: "Хочу на концерт" },
+      { role: "assistant" as const, content: "Кажется, тебе может подойти концерт." },
+    ];
+    const generate = vi.fn().mockResolvedValue({ speech_act: "no_match", recommendations: [] });
+    const result = await buildAssistantResult("а Мукка?", [concert], generate, NOW, history, {
+      excludedEventIds: [concert.invitation_id],
+    });
+
+    expect(generate.mock.calls[0]?.[1].map((candidate: { invitation_id: string }) => candidate.invitation_id))
+      .toEqual([concert.invitation_id]);
+    expect(result.status).toBe("recommendations");
+    if (result.status !== "recommendations") throw new Error("Expected a recommendation");
+    expect(result.recommendations[0]?.event.title).toBe("Концерт Мукки");
+    expect(result.recommendations[0]?.reason).toContain("Выступление группы с живым звуком");
+  });
+
+  it("matches an event title with Russian inflection and a one-character typo", () => {
+    const concert = makeRow({ title: "Концерт Мукки", category: "Музыка" });
+    for (const query of ["мука тебе о чём-нибудь говорит?", "а мукка?"]) {
+      expect(prepareAssistantCandidates([concert], query, NOW).map(({ event }) => event.title))
+        .toEqual(["Концерт Мукки"]);
+    }
+  });
+
+  it("uses music, social, and dance preferences shared earlier in the conversation", async () => {
+    const event = makeRow({
+      title: "Вечер живой музыки",
+      category: "Музыка и общение",
+      description: "Живая музыка, танцы и компания для общения с друзьями.",
+    });
+    const history = [
+      { role: "user" as const, content: "Я люблю слушать музыку, тусить с друзьями и танцевать" },
+      { role: "assistant" as const, content: "Что тебе хотелось бы найти?" },
+    ];
+    const result = await buildAssistantResult("Подбери что-нибудь", [event], async () => ({
+      speech_act: "recommend",
+      recommendations: [{ invitation_id: EVENT_ID, evidence: [{ field: "title", text: "Вечер живой музыки" }] }],
+    }), NOW, history);
+
+    expect(result.status).toBe("recommendations");
+    if (result.status !== "recommendations") throw new Error("Expected a recommendation");
+    expect(result.recommendations[0]?.reason).toContain("танцы и компания для общения с друзьями");
+  });
+
+  it("does not let a direct title reference bypass an explicit user exclusion", () => {
+    const concert = makeRow({ title: "Концерт Мукки", category: "Музыка" });
+    const candidates = prepareAssistantCandidates([concert], "а Мукка, но без концертов", NOW, [], {
+      excludedEventIds: [concert.invitation_id],
+    });
+    expect(candidates).toEqual([]);
+  });
+
   it("finds a romance-oriented event when the format is explained only in its full description", () => {
     const romance = makeRow({
       title: "Выставка в Русском музее",
@@ -303,6 +358,63 @@ describe("assistant recommendation core", () => {
       },
       reason: "Тема: «Йога».",
     });
+  });
+
+  it("keeps a verified calm-pace preference in the explanation when the model omits that quote", async () => {
+    const row = makeRow({
+      title: "Прогулка по лесной тропе",
+      category: "Прогулка",
+      description: "Спокойный темп; подходит тем, кто редко ходит пешком.",
+    });
+    const result = await buildAssistantResult("Хочу спокойную прогулку, я редко хожу пешком", [row], async () => ({
+      speech_act: "recommend",
+      recommendations: [{ invitation_id: EVENT_ID, evidence: [{ field: "title", text: "Прогулка по лесной тропе" }] }],
+    }), NOW);
+
+    expect(result.status).toBe("recommendations");
+    if (result.status !== "recommendations") throw new Error("Expected a recommendation");
+    expect(result.recommendations[0]?.reason).toContain("Спокойный темп; подходит тем, кто редко ходит пешком.");
+  });
+
+  it("labels a different matching music event as an alternative to an unavailable named act", async () => {
+    const row = makeRow({
+      title: "Концерт Север",
+      category: "Музыка · концерт",
+      description: "Рок-концерт с живым звуком; ищут компанию любителей рока.",
+    });
+    const result = await buildAssistantResult("Есть концерт группы Полюс? Хочется послушать рок.", [row], async () => ({
+      speech_act: "recommend",
+      recommendations: [{ invitation_id: EVENT_ID, evidence: [{ field: "description", text: "Рок-концерт с живым звуком" }] }],
+    }), NOW);
+
+    expect(result.status).toBe("recommendations");
+    if (result.status !== "recommendations") throw new Error("Expected a recommendation");
+    expect(result.message).toMatch(/не вижу доступного концерта именно этого исполнителя|концерта именно этого исполнителя.*нет/i);
+    expect(result.message).toMatch(/музыкальн\S+ альтернатив/i);
+  });
+
+  it("does not claim that a named music act is unavailable when an eligible exact event exists", async () => {
+    const rows = [
+      makeRow({
+        title: "Концерт Полюс",
+        category: "Музыка · концерт",
+        description: "Живое выступление группы Полюс.",
+      }),
+      makeRow({
+        invitation_id: "00000000-0000-4000-8000-000000000002",
+        title: "Открытый рок-джем",
+        category: "Музыка · концерт",
+        description: "Совместная игра и живой звук.",
+      }),
+    ];
+    const result = await buildAssistantResult("Есть концерт группы Полюс?", rows, async () => ({
+      speech_act: "recommend",
+      recommendations: [{ invitation_id: "00000000-0000-4000-8000-000000000002", evidence: [{ field: "title", text: "Открытый рок-джем" }] }],
+    }), NOW);
+
+    expect(result.status).toBe("recommendations");
+    if (result.status !== "recommendations") throw new Error("Expected a recommendation");
+    expect(result.message).not.toMatch(/точного концерта этого исполнителя/i);
   });
 
   it("rejects unknown IDs and duplicates while ignoring harmless extra fields", () => {

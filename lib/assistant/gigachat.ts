@@ -196,6 +196,77 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === "object" && !Array.isArray(value));
 }
 
+function repairSingleObjectCloser(raw: string) {
+  const expectedClosers: string[] = [];
+  let started = false;
+  let complete = false;
+  let inString = false;
+  let escaped = false;
+  let repairIndex: number | null = null;
+
+  for (let index = 0; index < raw.length; index += 1) {
+    const character = raw[index]!;
+    if (!started) {
+      if (/\s/u.test(character)) continue;
+      if (character !== "{") return null;
+      started = true;
+      expectedClosers.push("}");
+      continue;
+    }
+    if (complete) {
+      if (/\s/u.test(character)) continue;
+      return null;
+    }
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (character === "\\") escaped = true;
+      else if (character === '"') inString = false;
+      continue;
+    }
+    if (character === '"') {
+      inString = true;
+      continue;
+    }
+    if (character === "{") {
+      expectedClosers.push("}");
+      continue;
+    }
+    if (character === "[") {
+      expectedClosers.push("]");
+      continue;
+    }
+    if (character !== "}" && character !== "]" && character !== ")") continue;
+
+    const expected = expectedClosers.at(-1);
+    if (character === ")" && expected === "}" && repairIndex === null) {
+      repairIndex = index;
+      expectedClosers.pop();
+    } else if (character === expected) {
+      expectedClosers.pop();
+    } else {
+      return null;
+    }
+    if (expectedClosers.length === 0) complete = true;
+  }
+
+  if (!started || !complete || inString || escaped || repairIndex === null) return null;
+  return `${raw.slice(0, repairIndex)}}${raw.slice(repairIndex + 1)}`;
+}
+
+function parseModelContent(raw: string) {
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    const repaired = repairSingleObjectCloser(raw);
+    if (repaired === null) throw new GigaChatError("invalid_response");
+    try {
+      return JSON.parse(repaired) as unknown;
+    } catch {
+      throw new GigaChatError("invalid_response");
+    }
+  }
+}
+
 export class GigaChatClient {
   private readonly fetcher: GigaChatFetcher;
   private readonly getAuthorizationKey: () => string | undefined;
@@ -374,11 +445,7 @@ export class GigaChatClient {
       throw new GigaChatError("invalid_response");
     }
 
-    try {
-      return JSON.parse(message.content) as unknown;
-    } catch {
-      throw new GigaChatError("invalid_response");
-    }
+    return parseModelContent(message.content);
   }
 }
 
