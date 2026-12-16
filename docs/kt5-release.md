@@ -139,6 +139,8 @@ service role key или реальные пользовательские дан
 - `npm test` — PASS, 150 тестов.
 - `npm run typecheck` — PASS.
 - `npm run build` — PASS на Next.js 16.4.6.
+- `npm ci --offline` в чистой временной копии `package.json` и
+  `package-lock.json` — PASS; проверка не заменяла локальный `node_modules`.
 - Assistant E2E на временной копии приложения — PASS, 2/2: восстановление
   продолжения диалога и три URL-состояния без сетевых обращений к Supabase/API.
 - Полный `tests/e2e` на той же копии — 18/23 PASS, 5 FAIL. Не прошли проверки:
