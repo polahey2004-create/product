@@ -13,10 +13,12 @@ test("внутренние экраны адаптивны на 375, 768 и 1440
 
     for (const screen of pages) {
       await page.goto(screen.route);
-      await expect(page.locator("main")).toBeVisible();
+      // The app shell and page content both use semantic <main> elements.
+      // Check the device viewport instead of an ambiguous strict-mode locator.
+      await expect(page.locator(".device-screen")).toBeVisible();
       if (screen.form) {
         await expect(page.getByLabel("Название мероприятия *")).toBeVisible();
-        await expect(page.getByRole("button", { name: /^(Опубликовать|Сохранить)$/u })).toBeVisible();
+        await expect(page.getByRole("button", { name: /^(Опубликовать|Сохранить изменения)$/u })).toBeVisible();
       }
 
       const { scrollWidth, clientWidth } = await page.evaluate(() => ({

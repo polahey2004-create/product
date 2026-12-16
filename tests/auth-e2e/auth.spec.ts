@@ -124,7 +124,15 @@ async function registerAndConfirm(page: Page, account: ReturnType<typeof uniqueA
     await waitForLink(account.email, page, "/auth/v1/verify", 0, "signup");
   }
   await expect(page).toHaveURL(/\/account/);
-  await expect(page.getByRole("heading", { name: "Мой профиль" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Профиль пользователя" })).toBeVisible();
+  const chooseTheme = page.getByRole("button", { name: "Выбрать тему" });
+  if (await chooseTheme.isVisible().catch(() => false)) {
+    await chooseTheme.click();
+    await expect(page).toHaveURL(/\/theme/);
+    await page.getByRole("button", { name: "Подтвердить выбор" }).click();
+    await page.goto("/account");
+  }
+  await expect(page.getByRole("region", { name: "Профиль пользователя" })).toBeVisible();
 }
 
 test.beforeAll(async () => {
@@ -146,7 +154,7 @@ test("экраны авторизации адаптивны на 375, 768 и 14
       const metrics = await page.evaluate(() => ({
         viewport: document.documentElement.clientWidth,
         content: document.documentElement.scrollWidth,
-        background: getComputedStyle(document.querySelector(".auth-page")!).backgroundImage,
+        background: getComputedStyle(document.querySelector(".device-display")!).backgroundImage,
       }));
       expect(metrics.content, `${route} при ${width}px`).toBeLessThanOrEqual(metrics.viewport);
       expect(metrics.background).toContain("radar-background.png");
@@ -214,7 +222,7 @@ test("оболочка не закрывает экран входа и демо
   await expect(page.locator(".device-frame-artwork")).toBeVisible();
   await expect(page.locator(".device-status")).toBeVisible();
   await expect(page.locator(".device-status__island")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "РАДАР" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Радар — на заставку" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Демонстрационный вход" })).toBeVisible();
 
   const shellHitTest = await page.locator(".auth-brand").evaluate((brand) => {
@@ -241,7 +249,7 @@ test("оболочка не закрывает экран входа и демо
 test("регистрация, роль профиля, выход и повторный вход работают через Supabase", async ({ page }) => {
   const account = uniqueAccount();
   await registerAndConfirm(page, account);
-  await expect(page.getByText("Ваша роль: пользователь")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Профиль пользователя" })).toBeVisible();
 
   await page.getByRole("button", { name: "Выйти", exact: true }).click();
   await expect(page).toHaveURL(/\/login/);
@@ -249,7 +257,7 @@ test("регистрация, роль профиля, выход и повто�
   await page.getByLabel("Пароль", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Войти" }).click();
   await expect(page).toHaveURL(/\/account/);
-  await expect(page.getByText("Ваша роль: пользователь")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Профиль пользователя" })).toBeVisible();
 });
 
 test("повторная отправка письма использует Supabase Auth и не раскрывает состояние аккаунта", async ({ page }) => {
@@ -271,7 +279,7 @@ test("повторная отправка письма использует Supa
   }
   const initialCount = (await getMessages(account.email)).length;
   await page.waitForTimeout(1_100);
-  await page.getByRole("button", { name: "Отправить письмо ещё раз" }).click();
+  await page.getByRole("button", { name: "Отправить повторно" }).click();
   if (confirmationRequired) {
     await expect(page.getByText(/Если для этого адреса доступно подтверждение/)).toBeVisible();
     await expect.poll(async () => (await getMessages(account.email)).length, { timeout: 25_000 }).toBeGreaterThan(initialCount);

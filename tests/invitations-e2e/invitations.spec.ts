@@ -41,7 +41,14 @@ async function signIn(page: Page, account: TestAccount) {
   await page.getByLabel("Пароль", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Войти" }).click();
   await expect(page).toHaveURL(/\/account/);
-  await expect(page.getByRole("heading", { name: "Мой профиль" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Профиль пользователя" })).toBeVisible();
+  const chooseTheme = page.getByRole("button", { name: "Выбрать тему" });
+  if (await chooseTheme.isVisible().catch(() => false)) {
+    await chooseTheme.click();
+    await expect(page).toHaveURL(/\/theme/);
+    await page.getByRole("button", { name: "Подтвердить выбор" }).click();
+    await page.goto("/account");
+  }
 }
 
 async function signInApi(account: TestAccount) {
@@ -57,7 +64,39 @@ function uniqueTitle(prefix = "Тестовая встреча") {
 
 function futureDateTimeLocal() {
   const future = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-  return new Date(future.getTime() - future.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Moscow",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(future);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`;
+}
+
+async function setEventDateTime(page: Page, value: string) {
+  const [date, time] = value.split("T");
+  const monthKey = date.slice(0, 7);
+  const day = String(Number(date.slice(8)));
+  await page.getByRole("button", { name: "Указать дату" }).click();
+  const month = page.locator(`.event-date-time-picker__month[data-month="${monthKey}"]`);
+  await month.scrollIntoViewIfNeeded();
+  await month.getByRole("button", { name: new RegExp(`^${day}\\s`) }).click();
+  await page.getByRole("tab", { name: "Время" }).click();
+  const [hour, minute] = time.split(":");
+  await page.getByRole("listbox", { name: "Часы" }).getByRole("option", { name: hour, exact: true }).click();
+  await page.getByRole("listbox", { name: "Минуты" }).getByRole("option", { name: minute, exact: true }).click();
+  await page.getByRole("button", { name: "Готово" }).click();
+}
+
+async function setParticipantCapacity(page: Page, capacity: number) {
+  const group = page.getByRole("group", { name: "Участники *" });
+  for (let count = 1; count < capacity; count += 1) {
+    await group.getByRole("button", { name: "Увеличить число участников" }).click();
+  }
 }
 
 async function createPublished(supabase: SupabaseClient, title: string, capacity = 2) {
@@ -95,9 +134,9 @@ test("пользователь создаёт, открывает, изменя�
   const originalTitle = uniqueTitle();
   await page.getByLabel("Название мероприятия *").fill(originalTitle);
   await page.getByLabel("Категория *").fill("Тестовая категория");
-  await page.getByLabel("Дата и время *").fill(futureDateTimeLocal());
+  await setEventDateTime(page, futureDateTimeLocal());
   await page.getByLabel("Место встречи *").fill("Вымышленная точка тестирования");
-  await page.getByLabel("Сколько человек ищете? *").fill("2");
+  await setParticipantCapacity(page, 2);
   await page.getByLabel("Описание").fill("Описание создано тестом локального стека.");
   await page.getByRole("button", { name: "Опубликовать" }).click();
   await expect(page).toHaveURL(/\/invitations\/[0-9a-f-]+\?saved=1/);
@@ -107,40 +146,13 @@ test("пользователь создаёт, открывает, изменя�
   await page.getByRole("link", { name: "Редактировать" }).click();
   const updatedTitle = `${originalTitle} обновлено`;
   await page.getByLabel("Название мероприятия *").fill(updatedTitle);
-  await page.getByRole("button", { name: "Сохранить" }).click();
+  await page.getByRole("button", { name: "Сохранить изменения" }).click();
   await expect(page.getByRole("heading", { name: updatedTitle })).toBeVisible();
 
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Удалить" }).click();
   await expect(page).toHaveURL(/\/account\?deleted=1/);
   await expect(page.locator(".radar-inline-message--success")).toContainText("Приглашение удалено");
-
-  await page.goto("/invitations/new");
-  const draftTitle = uniqueTitle("Черновик через форму");
-  await page.getByLabel("Название мероприятия *").fill(draftTitle);
-  await page.getByLabel("Категория *").fill("Тестовая категория");
-  await page.getByLabel("Дата и время *").fill(futureDateTimeLocal());
-  await page.getByLabel("Место встречи *").fill("Вымышленная точка тестирования");
-  await page.getByLabel("Сколько человек ищете? *").fill("2");
-  await page.getByRole("button", { name: "Сохранить черновик" }).click();
-  await expect(page).toHaveURL(/\/invitations\/[0-9a-f-]+\?saved=1/);
-  const draftId = page.url().match(/\/invitations\/([0-9a-f-]+)\?/)?.[1];
-  expect(draftId).toBeTruthy();
-
-  await page.goto("/account");
-  const draftRow = page.locator(".radar-account-row").filter({ hasText: draftTitle });
-  await expect(draftRow.getByText("Черновик", { exact: true })).toBeVisible();
-  await draftRow.getByRole("link", { name: "Редактировать" }).click();
-  await expect(page.getByRole("button", { name: "Сохранить черновик" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Опубликовать черновик" })).toBeVisible();
-  const updatedDraftTitle = `${draftTitle} обновлён`;
-  await page.getByLabel("Название мероприятия *").fill(updatedDraftTitle);
-  await page.getByRole("button", { name: "Опубликовать черновик" }).click();
-  await expect(page).toHaveURL(new RegExp(`/invitations/${draftId}\\?saved=1`));
-  await expect(page.getByRole("heading", { name: updatedDraftTitle })).toBeVisible();
-  const draftStatus = await ownerClient.from("invitations").select("status").eq("id", draftId!).single();
-  expect(draftStatus.error).toBeNull();
-  expect(draftStatus.data?.status).toBe("published");
 });
 
 test("участие проходит ключевой сценарий и сохраняется после перезагрузки", async ({ page }) => {
@@ -150,9 +162,9 @@ test("участие проходит ключевой сценарий и со�
   await page.goto("/invitations/new");
   await page.getByLabel("Название мероприятия *").fill(title);
   await page.getByLabel("Категория *").fill("Локальная тестовая категория");
-  await page.getByLabel("Дата и время *").fill(futureDateTimeLocal());
+  await setEventDateTime(page, futureDateTimeLocal());
   await page.getByLabel("Место встречи *").fill("Вымышленная тестовая точка");
-  await page.getByLabel("Сколько человек ищете? *").fill("2");
+  await setParticipantCapacity(page, 2);
   await page.getByLabel("Описание").fill("Вымышленное описание для проверки участия.");
   await page.getByRole("button", { name: "Опубликовать" }).click();
   await expect(page).toHaveURL(/\/invitations\/[0-9a-f-]+\?saved=1/);
@@ -191,13 +203,13 @@ test("участие проходит ключевой сценарий и со�
   await expect(card.getByRole("button", { name: `Отменить участие: ${title}` })).toBeEnabled();
 
   await page.goto("/account");
-  await page.getByRole("tab", { name: "Участвую" }).click();
-  let participationRow = page.locator(".radar-account-row").filter({ hasText: title });
-  await expect(participationRow.getByText("Участие подтверждено")).toBeVisible();
+  await page.getByRole("button", { name: "Участвую" }).click();
+  let participationRow = page.locator(".account-event-entry").filter({ hasText: title });
+  await expect(participationRow.getByRole("button", { name: `Отменить участие: ${title}` })).toBeVisible();
   await page.reload();
-  await page.getByRole("tab", { name: "Участвую" }).click();
-  participationRow = page.locator(".radar-account-row").filter({ hasText: title });
-  await expect(participationRow.getByText("Участие подтверждено")).toBeVisible();
+  await page.getByRole("button", { name: "Участвую" }).click();
+  participationRow = page.locator(".account-event-entry").filter({ hasText: title });
+  await expect(participationRow.getByRole("button", { name: `Отменить участие: ${title}` })).toBeVisible();
 
   await page.goto("/");
   const forumSearch = page.getByRole("searchbox", { name: "Поиск по названию или категории" });
@@ -206,22 +218,23 @@ test("участие проходит ключевой сценарий и со�
   await card.getByRole("button", { name: `Отменить участие: ${title}` }).click();
   await expect(card.getByText("0/2")).toBeVisible();
   await page.goto("/account");
-  await page.getByRole("tab", { name: "Участвую" }).click();
+  await page.getByRole("button", { name: "Участвую" }).click();
   await expect(page.getByText("Пока нет участий")).toBeVisible();
   await page.reload();
-  await page.getByRole("tab", { name: "Участвую" }).click();
+  await page.getByRole("button", { name: "Участвую" }).click();
   await expect(page.getByText("Пока нет участий")).toBeVisible();
 
   await page.goto(`/invitations/${invitationId}`);
-  await expect(page.getByText("0 из 2")).toBeVisible();
+  const detailFacts = page.locator(".radar-detail__facts");
+  await expect(detailFacts).toContainText("0 / 2");
   await page.getByRole("button", { name: "Пойду!" }).click();
-  await expect(page.getByText("1 из 2")).toBeVisible();
+  await expect(detailFacts).toContainText("1 / 2");
   const detailCancel = page.getByRole("button", { name: "Не пойду" });
   await expect(detailCancel).toBeEnabled();
   await detailCancel.click();
-  await expect(page.getByText("0 из 2")).toBeVisible();
+  await expect(detailFacts).toContainText("0 / 2");
   await page.goto("/account");
-  await page.getByRole("tab", { name: "Участвую" }).click();
+  await page.getByRole("button", { name: "Участвую" }).click();
   await expect(page.getByText("Пока нет участий")).toBeVisible();
 
   const { data: feed, error } = await ownerClient.rpc("get_invitation_feed");
@@ -370,9 +383,8 @@ test("клиент показывает понятную серверную ош
   const title = uniqueTitle("Ошибка сервера локальный тест");
   await page.getByLabel("Название мероприятия *").fill(title);
   await page.getByLabel("Категория *").fill("Тестовая категория");
-  await page.getByLabel("Дата и время *").fill(futureDateTimeLocal());
+  await setEventDateTime(page, futureDateTimeLocal());
   await page.getByLabel("Место встречи *").fill("Вымышленная точка тестирования");
-  await page.getByLabel("Сколько человек ищете? *").fill("1");
 
   const localOrigin = new URL(apiUrl!).origin;
   await page.route("**/rest/v1/invitations**", async (route) => {

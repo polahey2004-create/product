@@ -104,7 +104,7 @@ test("демо-состояние не изменяет участие и пои
   await expect(boardGames.getByText("1/2")).toBeVisible();
 });
 
-test("карточками можно управлять клавиатурой с видимым фокусом", async ({
+test("поиск и действие создания доступны с клавиатуры с видимым фокусом", async ({
   page,
 }) => {
   const search = page.getByRole("searchbox", {
@@ -114,13 +114,12 @@ test("карточками можно управлять клавиатурой 
   await expect(search).toBeFocused();
 
   await page.keyboard.press("Tab");
-  const firstTitle = page.getByRole("link", {
-    name: "Вечер настольных игр",
-  });
-  await expect(firstTitle).toBeFocused();
-  await expect(firstTitle).toHaveCSS("outline-style", "solid");
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/invitations\/board-games\?demo=success/);
+  const createAction = page.getByRole("link", { name: "Создать мероприятие" });
+  await expect(createAction).toBeFocused();
+  await expect(createAction).toHaveCSS("outline-style", "solid");
+  await expect(createAction).toHaveAttribute("href", "/invitations/new");
+  await createAction.press("Enter");
+  await expect(page).toHaveURL(/\/invitations\/new(?:\?.*)?$/u);
 });
 
 test("главная страница не переполняет экран на трёх ширинах", async ({

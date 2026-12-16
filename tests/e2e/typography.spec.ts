@@ -55,7 +55,6 @@ test.beforeEach(async ({ page }) => {
 test("заголовки и дата карточки используют общий токен RoadRadio 400", async ({ page }) => {
   for (const selector of [
     "h1",
-    "#invitations-heading",
     "article h3",
     ".invitation-card__date",
   ]) {
@@ -95,7 +94,6 @@ test("на macOS заголовок действительно отрисова�
 
   for (const selector of [
     "h1",
-    "#invitations-heading",
     "article h3",
     ".invitation-card__date",
   ]) {
@@ -117,8 +115,10 @@ test("кнопка сохраняет макетный размер на дес�
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
     const size = await action.evaluate((element) => {
-      const { width, height } = element.getBoundingClientRect();
-      return { width: Math.round(width), height: Math.round(height) };
+      // The app renders inside a scaled device frame; offset dimensions keep
+      // the CSS layout size and omit the parent transform scale.
+      const control = element as HTMLElement;
+      return { width: control.offsetWidth, height: control.offsetHeight };
     });
     expect(size, `${width}px`).toEqual({ width: 129, height: expectedHeight });
   }
@@ -310,55 +310,30 @@ test("карточка использует 22 px на мобильном и н�
   }
 });
 
-test("главный заголовок переносится на узком экране и занимает одну строку на десктопе", async ({
+test("служебный заголовок главной не влияет на адаптивную геометрию", async ({
   page,
 }) => {
-  const heading = page.locator("h1");
-  await expect(heading).toHaveClass(/text-display/);
-
-  const viewports = [
-    [320, false],
-    [375, false],
-    [425, false],
-    [768, false],
-    [1024, true],
-    [1152, true],
-    [1280, true],
-    [1440, true],
-  ] as const;
-
-  for (const fontMode of ["configured", "fallback"] as const) {
-    if (fontMode === "fallback") {
-      await page.addStyleTag({
-        content:
-          '.type-heading { font-family: "__RoadRadioUnavailableForTest__", Arial, sans-serif !important; }',
-      });
-    }
-
-    for (const [width, shouldBeSingleLine] of viewports) {
-      await page.setViewportSize({ width, height: 900 });
-
-      const lineCount = await heading.evaluate((element) => {
-        const range = document.createRange();
-        range.selectNodeContents(element);
-        return range.getClientRects().length;
-      });
-
-      if (shouldBeSingleLine) {
-        expect(lineCount, `${fontMode}, ${width}px`).toBe(1);
-      } else {
-        expect(lineCount, `${fontMode}, ${width}px`).toBeGreaterThan(1);
-      }
-
-      await expect
-        .poll(
-          () =>
-            page.evaluate(
-              () => document.documentElement.scrollWidth - window.innerWidth,
-            ),
-          { message: `Горизонтальное переполнение: ${fontMode}, ${width}px` },
-        )
-        .toBe(0);
-    }
+  const heading = page.locator(".radar-forum__title");
+  await expect(heading).toHaveText("Найди компанию на мероприятие");
+  for (const width of [320, 375, 425, 768, 1024, 1152, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const presentation = await heading.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        width: style.width,
+        height: style.height,
+        clipPath: style.clipPath,
+        whiteSpace: style.whiteSpace,
+      };
+    });
+    expect(presentation).toEqual({
+      width: "1px",
+      height: "1px",
+      clipPath: "inset(50%)",
+      whiteSpace: "nowrap",
+    });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
+      .toBe(0);
   }
 });
